@@ -1,0 +1,313 @@
+@import "tailwindcss";
+@import "@fontsource/cinzel/600.css";
+@import "@fontsource/cinzel/700.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/700.css";
+
+:root {
+  /* Illuminated Grimoire & Emerald Baize Table Palette */
+  --felt-abyss: #071915;
+  --felt-deep: #0b241e;
+  --felt-mid: #12352c;
+  --felt-light: #1a493c;
+  --felt-lantern: #235c4a;
+
+  /* Carved Dark Walnut & Antique Brass */
+  --walnut-deep: #160f0a;
+  --walnut-dark: #23160f;
+  --walnut-mid: #362317;
+  --brass-dark: #7d5c24;
+  --brass: #c99c4a;
+  --brass-bright: #e2be76;
+  --brass-glow: #f5dfab;
+
+  /* Illuminated Vellum & Ink */
+  --parchment: #faf3e2;
+  --parchment-mid: #f2e5c8;
+  --parchment-edge: #d8c399;
+  --ink: #2a1d14;
+  --ink-muted: #5d4a3a;
+  --ink-faint: #8b745d;
+
+  /* Four Realm Jewel-Tone Suits */
+  --suit-blue: #2563eb;
+  --suit-blue-dark: #153478;
+  --suit-blue-light: #93c5fd;
+
+  --suit-green: #15803d;
+  --suit-green-dark: #0d4724;
+  --suit-green-light: #86efac;
+
+  --suit-red: #c82829;
+  --suit-red-dark: #6e1416;
+  --suit-red-light: #fca5a5;
+
+  --suit-yellow: #d49419;
+  --suit-yellow-dark: #6b4706;
+  --suit-yellow-light: #fde68a;
+
+  /* Arcane & Jester Accents */
+  --arcane-indigo: #2e1d5e;
+  --jester-plum: #6d2859;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+  }
+
+  body {
+    background-color: var(--felt-abyss);
+    color: #f4ecd8;
+    font-family:
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      "Noto Sans SC",
+      system-ui,
+      -apple-system,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brass-bright);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(201, 156, 74, 0.48) rgba(11, 36, 30, 0.72);
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: rgba(8, 25, 21, 0.82);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(226, 190, 118, 0.65), rgba(145, 108, 44, 0.78));
+    border-radius: 999px;
+    border: 1.5px solid rgba(8, 25, 21, 0.85);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(245, 223, 171, 0.88), rgba(201, 156, 74, 0.92));
+  }
+}
+
+/* ============================================================================
+ * Typography Utilities
+ * ========================================================================== */
+
+.font-display {
+  font-family: "Cinzel", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+}
+
+.font-num {
+  font-family: "Cinzel", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+ * Tactile Surfaces: Lantern-Lit Wool Baize, Vellum Parchment & Walnut Brass
+ * ========================================================================== */
+
+.baize-surface {
+  background-color: var(--felt-deep);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23w)' opacity='0.065'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 72% 58% at 50% 42%, rgba(226, 190, 118, 0.08) 0%, rgba(226, 190, 118, 0.02) 38%, transparent 66%),
+    radial-gradient(ellipse 84% 72% at 50% 44%, var(--felt-light) 0%, var(--felt-mid) 42%, var(--felt-deep) 78%, var(--felt-abyss) 100%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 180px 180px, 100% 100%, 100% 100%;
+}
+
+.parchment-surface {
+  color: var(--ink);
+  background-color: var(--parchment);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='0.045'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 29px,
+      rgba(139, 108, 66, 0.14) 29px,
+      rgba(139, 108, 66, 0.14) 30px
+    ),
+    radial-gradient(ellipse 100% 90% at 50% 25%, #fdf8eb 0%, var(--parchment) 56%, var(--parchment-mid) 100%);
+  border: 1px solid rgba(182, 146, 86, 0.72);
+  box-shadow:
+    inset 0 0 28px rgba(120, 86, 38, 0.18),
+    inset 0 1px 0 rgba(255, 253, 245, 0.9),
+    0 12px 30px rgba(0, 0, 0, 0.44);
+}
+
+.parchment-card-face {
+  color: var(--ink);
+  background-color: var(--parchment);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23c)' opacity='0.04'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 95% 85% at 45% 28%, #fffbf2 0%, var(--parchment) 58%, #f0e2c3 100%);
+  box-shadow:
+    inset 0 0 16px rgba(124, 90, 42, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.walnut-surface {
+  background: linear-gradient(180deg, #271911 0%, #1c120c 52%, #150d08 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 190, 118, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+.brass-frame {
+  border: 1px solid rgba(201, 156, 74, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 223, 171, 0.3),
+    inset 0 -1px 0 rgba(48, 32, 10, 0.7),
+    0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+.brass-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 156, 74, 0.35) 20%,
+    rgba(226, 190, 118, 0.72) 50%,
+    rgba(201, 156, 74, 0.35) 80%,
+    transparent 100%
+  );
+}
+
+/* ============================================================================
+ * Card & Avatar Tactile Animations
+ * ========================================================================== */
+
+@keyframes card-winning-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 8px 20px rgba(0, 0, 0, 0.52),
+      0 0 0 2px rgba(245, 223, 171, 0.92),
+      0 0 18px rgba(226, 190, 118, 0.58);
+  }
+  50% {
+    box-shadow:
+      0 10px 24px rgba(0, 0, 0, 0.58),
+      0 0 0 3px rgba(255, 240, 196, 1),
+      0 0 28px rgba(226, 190, 118, 0.88);
+  }
+}
+
+@keyframes avatar-turn-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes avatar-turn-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.045);
+  }
+}
+
+@keyframes trump-ribbon-sheen {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.16);
+  }
+}
+
+.card-winning-glow {
+  animation: card-winning-pulse 1.9s ease-in-out infinite;
+}
+
+.card-playable-lift {
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 170ms ease;
+}
+
+.card-playable-lift:hover,
+.card-playable-lift:focus-visible {
+  transform: translateY(-10px) scale(1.025);
+  box-shadow:
+    0 16px 28px rgba(0, 0, 0, 0.58),
+    0 0 0 1.5px rgba(235, 202, 134, 0.88),
+    0 0 16px rgba(201, 156, 74, 0.36);
+}
+
+.card-playable-lift:active {
+  transform: translateY(-5px) scale(1.005);
+}
+
+.avatar-ring-spin {
+  animation: avatar-turn-spin 14s linear infinite;
+}
+
+.avatar-ring-pulse {
+  animation: avatar-turn-pulse 2.2s ease-in-out infinite;
+}
+
+.trump-sheen {
+  animation: trump-ribbon-sheen 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-winning-glow,
+  .avatar-ring-spin,
+  .avatar-ring-pulse,
+  .trump-sheen {
+    animation: none;
+  }
+
+  .card-playable-lift {
+    transition: none;
+  }
+
+  .card-playable-lift:hover,
+  .card-playable-lift:focus-visible {
+    transform: translateY(-4px);
+  }
+}
+
+.lead-suit-pill {
+  background-color: rgba(11, 29, 24, 0.9);
+}
+
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}

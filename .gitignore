@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build & Electron packaging outputs (published via GitHub Releases)
+dist/
+dist-electron/
+release/
+WizardCard.exe
+*.exe
+*.msi
+*.dmg
+*.AppImage
+
+# Local QA / temporary / cache
+.qa-tmp/
+coverage/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

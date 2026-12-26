@@ -1,0 +1,730 @@
+/* ============================================================================
+ * AZURE MINIMALIST LIGHT THEME (浅蓝 · 白色极简页面底座)
+ * Pure flat html.theme-azure descendant rules (ZERO :where() / ZERO complex
+ * :not(ancestor *) selectors) for instant 100% Chromium Blink toggle hygiene.
+ * When .theme-azure is absent on <html>, Emerald Grimoire is 100% untouched.
+ * ========================================================================== */
+
+html.theme-azure,
+html.theme-azure body,
+html.theme-azure [data-ui-theme="azure"] {
+  background-color: #eef5fd !important;
+  color: #0f2544 !important;
+}
+
+html.theme-azure :focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+html.theme-azure * {
+  scrollbar-color: #b7d2f2 #eef5fd;
+}
+html.theme-azure *::-webkit-scrollbar-track {
+  background: #eef5fd;
+}
+html.theme-azure *::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #b8d4f4, #93bce9);
+  border: 1.5px solid #eef5fd;
+}
+html.theme-azure *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #7db1eb, #5897e0);
+}
+
+/* --- Core Tabletop & Structural Surfaces --- */
+html.theme-azure .baize-surface {
+  background-color: #eaf3fd !important;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(37, 99, 235, 0.055) 1px, transparent 0),
+    radial-gradient(ellipse 78% 64% at 50% 42%, #ffffff 0%, #f1f7fe 48%, #deedfc 84%, #d0e5fa 100%) !important;
+  background-repeat: repeat, no-repeat !important;
+  background-size: 24px 24px, 100% 100% !important;
+}
+
+html.theme-azure .walnut-surface {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 251, 255, 0.98) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 6px 22px rgba(24, 65, 122, 0.08),
+    0 1px 3px rgba(24, 65, 122, 0.05) !important;
+  color: #0f2544 !important;
+}
+
+html.theme-azure .brass-frame {
+  border: 1px solid #cfe0f5 !important;
+  box-shadow:
+    0 6px 20px rgba(24, 65, 122, 0.08),
+    0 1px 2px rgba(24, 65, 122, 0.04) !important;
+}
+
+html.theme-azure .brass-divider {
+  background: linear-gradient(90deg, transparent 0%, rgba(147, 197, 253, 0.45) 20%, rgba(96, 165, 250, 0.72) 50%, rgba(147, 197, 253, 0.45) 80%, transparent 100%) !important;
+}
+
+html.theme-azure .parchment-surface {
+  color: #0f2544 !important;
+  background-color: #ffffff !important;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0px, transparent 29px, rgba(59, 130, 246, 0.07) 29px, rgba(59, 130, 246, 0.07) 30px),
+    linear-gradient(180deg, #ffffff 0%, #f6faff 100%) !important;
+  border: 1px solid #c3daf5 !important;
+  box-shadow: 0 16px 40px rgba(20, 56, 108, 0.14), inset 0 1px 0 #ffffff !important;
+}
+
+html.theme-azure .hand-dock-backdrop {
+  background: linear-gradient(to top, rgba(226, 240, 255, 0.96) 0%, rgba(240, 247, 255, 0.72) 65%, transparent 100%) !important;
+}
+
+html.theme-azure .lead-suit-pill {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  color: #0f2544 !important;
+  box-shadow: 0 4px 12px rgba(24, 65, 122, 0.12) !important;
+}
+
+html.theme-azure .compass-rose-svg { opacity: 0.42 !important; }
+html.theme-azure .compass-rose-svg circle[stroke],
+html.theme-azure .compass-rose-svg line[stroke] { stroke: #60a5fa !important; }
+html.theme-azure .compass-rose-svg polygon { fill: #3b82f6 !important; }
+
+html.theme-azure [data-avatar-medallion="true"] {
+  background: linear-gradient(145deg, #ffffff 0%, #dbeafe 42%, #93c5fd 78%, #eff6ff 100%) !important;
+  box-shadow: 0 4px 12px rgba(24, 65, 122, 0.18), 0 0 0 1px rgba(147, 197, 253, 0.78) !important;
+}
+
+html.theme-azure .card-playable-lift:hover,
+html.theme-azure .card-playable-lift:focus-visible {
+  box-shadow: 0 14px 26px rgba(24, 65, 122, 0.24), 0 0 0 2px #2563eb, 0 0 14px rgba(37, 99, 235, 0.24) !important;
+}
+html.theme-azure .card-winning-glow {
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.26), 0 0 0 2.5px #2563eb, 0 0 18px rgba(59, 130, 246, 0.35) !important;
+}
+
+html.theme-azure .bg-black\/75,
+html.theme-azure .bg-black\/80,
+html.theme-azure .bg-black\/82,
+html.theme-azure .bg-black\/70,
+html.theme-azure .bg-black\/60 {
+  background-color: rgba(15, 37, 68, 0.36) !important;
+}
+html.theme-azure .bg-black\/30,
+html.theme-azure .bg-black\/25,
+html.theme-azure .bg-black\/40 {
+  background-color: rgba(37, 99, 235, 0.09) !important;
+}
+
+html.theme-azure .bg-\[\#faf3e2\] {
+  background-color: #ffffff !important;
+  border-color: #93c5fd !important;
+  color: #0f2544 !important;
+  box-shadow: 0 8px 22px rgba(24, 65, 122, 0.14) !important;
+}
+
+html.theme-azure input[type="text"] {
+  background-color: #ffffff !important;
+  color: #0f2544 !important;
+  border-color: #bfd6f2 !important;
+}
+html.theme-azure input[type="text"]:focus {
+  border-color: #2563eb !important;
+}
+html.theme-azure input[type="range"] {
+  accent-color: #2563eb !important;
+}
+
+/* Recessed Glacier Ice Panels (67) */
+html.theme-azure .bg-\[\#06120f\],
+html.theme-azure .bg-\[\#081713\]\/85,
+html.theme-azure .bg-\[\#081d17\]\/70,
+html.theme-azure .bg-\[\#082019\]\/92,
+html.theme-azure .bg-\[\#091c18\],
+html.theme-azure .bg-\[\#0a1b16\]\/75,
+html.theme-azure .bg-\[\#0a1d17\]\/85,
+html.theme-azure .bg-\[\#0a1f19\]\/85,
+html.theme-azure .bg-\[\#0a201a\]\/75,
+html.theme-azure .bg-\[\#0b1f19\]\/85,
+html.theme-azure .bg-\[\#0b1f1a\]\/75,
+html.theme-azure .bg-\[\#0b1f1a\]\/80,
+html.theme-azure .bg-\[\#0b1f1a\]\/88,
+html.theme-azure .bg-\[\#0b1f1a\]\/90,
+html.theme-azure .bg-\[\#0b211b\]\/90,
+html.theme-azure .bg-\[\#0b231d\]\/90,
+html.theme-azure .bg-\[\#0c1d18\],
+html.theme-azure .bg-\[\#0c201a\]\/85,
+html.theme-azure .bg-\[\#0c211b\]\/90,
+html.theme-azure .bg-\[\#0c231c\]\/70,
+html.theme-azure .bg-\[\#0d1f1a\]\/98,
+html.theme-azure .bg-\[\#0d201a\],
+html.theme-azure .bg-\[\#0d221c\],
+html.theme-azure .bg-\[\#0d221c\]\/80,
+html.theme-azure .bg-\[\#0d221c\]\/85,
+html.theme-azure .bg-\[\#0e201b\]\/70,
+html.theme-azure .bg-\[\#0e261f\],
+html.theme-azure .bg-\[\#0e261f\]\/90,
+html.theme-azure .bg-\[\#0f241e\]\/60,
+html.theme-azure .bg-\[\#102720\]\/85,
+html.theme-azure .bg-\[\#102821\]\/85,
+html.theme-azure .bg-\[\#102821\]\/90,
+html.theme-azure .bg-\[\#110b07\],
+html.theme-azure .bg-\[\#11231d\]\/90,
+html.theme-azure .bg-\[\#112720\]\/95,
+html.theme-azure .bg-\[\#120b07\],
+html.theme-azure .bg-\[\#120b07\]\/90,
+html.theme-azure .bg-\[\#120c08\],
+html.theme-azure .bg-\[\#120c08\]\/80,
+html.theme-azure .bg-\[\#120c08\]\/85,
+html.theme-azure .bg-\[\#120d09\]\/92,
+html.theme-azure .bg-\[\#121e1a\]\/60,
+html.theme-azure .bg-\[\#121f1a\]\/80,
+html.theme-azure .bg-\[\#122620\]\/90,
+html.theme-azure .bg-\[\#122a22\]\/90,
+html.theme-azure .bg-\[\#122a23\],
+html.theme-azure .bg-\[\#130c08\]\/90,
+html.theme-azure .bg-\[\#140d08\],
+html.theme-azure .bg-\[\#140d09\],
+html.theme-azure .bg-\[\#140d09\]\/85,
+html.theme-azure .bg-\[\#150d08\],
+html.theme-azure .bg-\[\#150e09\],
+html.theme-azure .bg-\[\#150e0a\]\/90,
+html.theme-azure .bg-\[\#150f0a\],
+html.theme-azure .bg-\[\#160f0a\],
+html.theme-azure .bg-\[\#170f0a\],
+html.theme-azure .bg-\[\#18100a\],
+html.theme-azure .bg-\[\#18100a\]\/95,
+html.theme-azure .bg-\[\#19110c\],
+html.theme-azure .bg-\[\#1a1109\],
+html.theme-azure .bg-\[\#1a1109\]\/85,
+html.theme-azure .bg-\[\#1a110b\],
+html.theme-azure .bg-\[\#1a120b\]\/92,
+html.theme-azure .bg-\[\#1a120c\],
+html.theme-azure .bg-\[\#1b120c\],
+html.theme-azure .bg-\[\#1b130d\],
+html.theme-azure .bg-\[\#1c130d\] {
+  background-color: #f2f7fd !important;
+}
+
+/* Crisp Pure White Controls & Cards (40) */
+html.theme-azure .bg-\[\#104225\],
+html.theme-azure .bg-\[\#112c24\],
+html.theme-azure .bg-\[\#113128\],
+html.theme-azure .bg-\[\#122b23\],
+html.theme-azure .bg-\[\#122d25\]\/85,
+html.theme-azure .bg-\[\#123027\]\/85,
+html.theme-azure .bg-\[\#123328\],
+html.theme-azure .bg-\[\#172e26\],
+html.theme-azure .bg-\[\#172f28\]\/90,
+html.theme-azure .bg-\[\#19352b\],
+html.theme-azure .bg-\[\#1a2f27\],
+html.theme-azure .bg-\[\#1b2c27\],
+html.theme-azure .bg-\[\#1e150c\]\/92,
+html.theme-azure .bg-\[\#1e150e\],
+html.theme-azure .bg-\[\#1f1712\],
+html.theme-azure .bg-\[\#20150d\],
+html.theme-azure .bg-\[\#21150d\],
+html.theme-azure .bg-\[\#22150e\],
+html.theme-azure .bg-\[\#22170f\],
+html.theme-azure .bg-\[\#221811\],
+html.theme-azure .bg-\[\#23160f\],
+html.theme-azure .bg-\[\#251810\],
+html.theme-azure .bg-\[\#251a0d\]\/92,
+html.theme-azure .bg-\[\#251a12\],
+html.theme-azure .bg-\[\#281a11\],
+html.theme-azure .bg-\[\#2a1a0f\],
+html.theme-azure .bg-\[\#2a1b12\],
+html.theme-azure .bg-\[\#2a1d10\],
+html.theme-azure .bg-\[\#2a1d11\],
+html.theme-azure .bg-\[\#2a1f12\]\/55,
+html.theme-azure .bg-\[\#2a1f17\],
+html.theme-azure .bg-\[\#2b1f12\],
+html.theme-azure .bg-\[\#2c1c10\],
+html.theme-azure .bg-\[\#2c1c11\],
+html.theme-azure .bg-\[\#2c1f16\],
+html.theme-azure .bg-\[\#2d1d10\],
+html.theme-azure .bg-\[\#2d2110\],
+html.theme-azure .bg-\[\#2e1e10\],
+html.theme-azure .bg-\[\#2e2011\]\/70,
+html.theme-azure .bg-\[\#382510\] {
+  background-color: #ffffff !important;
+}
+
+/* Warm Parchment Sub-cells -> Cool Ice-White (29) */
+html.theme-azure .bg-\[\#cbb894\],
+html.theme-azure .bg-\[\#d4bc8c\],
+html.theme-azure .bg-\[\#e1c68b\]\/75,
+html.theme-azure .bg-\[\#e8d2a2\]\/65,
+html.theme-azure .bg-\[\#ead5a7\],
+html.theme-azure .bg-\[\#efe0be\],
+html.theme-azure .bg-\[\#efe4ca\]\/70,
+html.theme-azure .bg-\[\#f3e3bd\]\/35,
+html.theme-azure .bg-\[\#f4e4bf\]\/90,
+html.theme-azure .bg-\[\#f4e7ca\],
+html.theme-azure .bg-\[\#f4e8cd\]\/65,
+html.theme-azure .bg-\[\#f5dfab\],
+html.theme-azure .bg-\[\#f5dfab\]\/20,
+html.theme-azure .bg-\[\#f6e4b8\]\/90,
+html.theme-azure .bg-\[\#f6e8c8\]\/90,
+html.theme-azure .bg-\[\#f6ecd7\]\/70,
+html.theme-azure .bg-\[\#f7ebd1\]\/92,
+html.theme-azure .bg-\[\#f8eed6\]\/90,
+html.theme-azure .bg-\[\#faf2df\],
+html.theme-azure .bg-\[\#faf3e2\],
+html.theme-azure .bg-\[\#fdf8eb\]\/90,
+html.theme-azure .bg-\[\#fdf9ee\]\/85,
+html.theme-azure .bg-\[\#fdf9ee\]\/90,
+html.theme-azure .bg-\[\#fdf9ee\]\/92,
+html.theme-azure .bg-\[\#fdf9ef\]\/80,
+html.theme-azure .bg-\[\#fdf9ef\]\/90,
+html.theme-azure .bg-\[\#fff8e1\],
+html.theme-azure .bg-\[\#fffaf0\],
+html.theme-azure .bg-\[\#fffaf0\]\/80 {
+  background-color: #f4f9ff !important;
+  border-color: #cfe0f5 !important;
+}
+
+/* Active / Selected Sky-Azure Highlight (37) */
+html.theme-azure .bg-\[\#12532e\],
+html.theme-azure .bg-\[\#14532d\],
+html.theme-azure .bg-\[\#16362c\]\/95,
+html.theme-azure .bg-\[\#16382e\],
+html.theme-azure .bg-\[\#17392e\],
+html.theme-azure .bg-\[\#1b2e24\]\/95,
+html.theme-azure .bg-\[\#1b3d31\],
+html.theme-azure .bg-\[\#1b4636\],
+html.theme-azure .bg-\[\#1d3b31\]\/90,
+html.theme-azure .bg-\[\#233a2e\]\/80,
+html.theme-azure .bg-\[\#24392c\]\/80,
+html.theme-azure .bg-\[\#264639\],
+html.theme-azure .bg-\[\#2a1d14\],
+html.theme-azure .bg-\[\#2a3b2f\]\/60,
+html.theme-azure .bg-\[\#35240e\],
+html.theme-azure .bg-\[\#362611\],
+html.theme-azure .bg-\[\#362811\]\/65,
+html.theme-azure .bg-\[\#3b2912\],
+html.theme-azure .bg-\[\#442d13\],
+html.theme-azure .bg-\[\#462f14\],
+html.theme-azure .bg-\[\#46310e\]\/90,
+html.theme-azure .bg-\[\#463110\]\/85,
+html.theme-azure .bg-\[\#467563\],
+html.theme-azure .bg-\[\#47300d\]\/95,
+html.theme-azure .bg-\[\#4b320d\]\/95,
+html.theme-azure .bg-\[\#4c2f0c\],
+html.theme-azure .bg-\[\#4c3213\],
+html.theme-azure .bg-\[\#4c3410\]\/90,
+html.theme-azure .bg-\[\#52370f\],
+html.theme-azure .bg-\[\#5c3d0c\],
+html.theme-azure .bg-\[\#c99c4a\],
+html.theme-azure .bg-\[\#c99c4a\]\/22,
+html.theme-azure .bg-\[\#c99c4a\]\/25,
+html.theme-azure .bg-\[\#c99c4a\]\/35,
+html.theme-azure .bg-\[\#c99c4a\]\/40,
+html.theme-azure .bg-\[\#d8ab54\],
+html.theme-azure .bg-\[\#e2be76\] {
+  background-color: #dbeafe !important;
+  border-color: #3b82f6 !important;
+  color: #1e3a8a !important;
+}
+
+/* Pastel Rose Status Surfaces */
+html.theme-azure .bg-\[\#431807\]\/95,
+html.theme-azure .bg-\[\#461517\],
+html.theme-azure .bg-\[\#521518\],
+html.theme-azure .bg-\[\#6e1a1c\],
+html.theme-azure .bg-\[\#991b1b\] {
+  background-color: #fff1f2 !important;
+  border: 1px solid #fda4af !important;
+  color: #be123c !important;
+}
+
+/* Crisp Light-Blue Bidding Number Tiles */
+html.theme-azure .bid-tile-btn {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-color: #bfd6f2 !important;
+  color: #0f2544 !important;
+  box-shadow: 0 2px 6px rgba(24, 65, 122, 0.08) !important;
+}
+html.theme-azure .bid-tile-btn:hover {
+  background: #dbeafe !important;
+  background-image: none !important;
+  border-color: #2563eb !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18) !important;
+}
+
+/* Pastel Amber Status Surfaces (3) */
+html.theme-azure .bg-\[\#3b290c\]\/85,
+html.theme-azure .bg-\[\#4e3105\]\/80,
+html.theme-azure .bg-\[\#c97e48\] {
+  background-color: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #b45309 !important;
+}
+
+/* Pastel Violet Status Surfaces (2) */
+html.theme-azure .bg-\[\#2a1d3e\]\/85,
+html.theme-azure .bg-\[\#39155d\]\/80 {
+  background-color: #f5f3ff !important;
+  border-color: #c4b5fd !important;
+  color: #6d28d9 !important;
+}
+
+/* Pastel Sky Status Surfaces (4) */
+html.theme-azure .bg-\[\#0c324a\]\/95,
+html.theme-azure .bg-\[\#14274a\],
+html.theme-azure .bg-\[\#152f59\],
+html.theme-azure .bg-\[\#172e59\]\/80 {
+  background-color: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+
+/* Tailwind Named Dark Status Surfaces */
+html.theme-azure .bg-emerald-950\/85,
+html.theme-azure .bg-emerald-950\/90,
+html.theme-azure .bg-emerald-950\/35 {
+  background-color: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+html.theme-azure .bg-amber-950\/75,
+html.theme-azure .bg-amber-950\/40,
+html.theme-azure .bg-amber-950\/90 {
+  background-color: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+html.theme-azure .bg-rose-950\/85,
+html.theme-azure .bg-rose-950\/90,
+html.theme-azure .bg-rose-950\/92 {
+  background-color: #fff1f2 !important;
+  border-color: #fda4af !important;
+  color: #be123c !important;
+}
+html.theme-azure .bg-blue-950\/90,
+html.theme-azure .bg-sky-950\/30,
+html.theme-azure .bg-sky-950\/90 {
+  background-color: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+}
+html.theme-azure .bg-violet-950\/35,
+html.theme-azure .bg-violet-950\/80 {
+  background-color: #f5f3ff !important;
+  border-color: #c4b5fd !important;
+  color: #6d28d9 !important;
+}
+
+/* Clean Light-Blue Button Hover */
+html.theme-azure .hover\:bg-\[\#103027\]\/95:hover,
+html.theme-azure .hover\:bg-\[\#133329\]:hover,
+html.theme-azure .hover\:bg-\[\#193d32\]:hover,
+html.theme-azure .hover\:bg-\[\#1a4337\]:hover,
+html.theme-azure .hover\:bg-\[\#1e150e\]:hover,
+html.theme-azure .hover\:bg-\[\#1e4035\]:hover,
+html.theme-azure .hover\:bg-\[\#1f150e\]:hover,
+html.theme-azure .hover\:bg-\[\#204236\]:hover,
+html.theme-azure .hover\:bg-\[\#23170f\]:hover,
+html.theme-azure .hover\:bg-\[\#231710\]\/70:hover,
+html.theme-azure .hover\:bg-\[\#243b34\]:hover,
+html.theme-azure .hover\:bg-\[\#261911\]:hover,
+html.theme-azure .hover\:bg-\[\#291d14\]:hover,
+html.theme-azure .hover\:bg-\[\#2a1c12\]:hover,
+html.theme-azure .hover\:bg-\[\#2b1d12\]:hover,
+html.theme-azure .hover\:bg-\[\#2c1d13\]:hover,
+html.theme-azure .hover\:bg-\[\#2d1e14\]:hover,
+html.theme-azure .hover\:bg-\[\#312115\]:hover,
+html.theme-azure .hover\:bg-\[\#332216\]:hover,
+html.theme-azure .hover\:bg-\[\#352317\]:hover,
+html.theme-azure .hover\:bg-\[\#362317\]:hover,
+html.theme-azure .hover\:bg-\[\#382518\]:hover,
+html.theme-azure .hover\:bg-\[\#3a2619\]:hover,
+html.theme-azure .hover\:bg-\[\#3e2818\]:hover,
+html.theme-azure .hover\:bg-\[\#5d1b1e\]:hover,
+html.theme-azure .hover\:bg-\[\#842022\]:hover {
+  background-color: #e4f0fe !important;
+  border-color: #60a5fa !important;
+}
+
+/* Primary Ink (Deep Slate Navy) (65) */
+html.theme-azure .text-\[\#a7c2b7\],
+html.theme-azure .text-\[\#a8c0b6\],
+html.theme-azure .text-\[\#b9c7bf\],
+html.theme-azure .text-\[\#b9cfc5\],
+html.theme-azure .text-\[\#c9b998\],
+html.theme-azure .text-\[\#cbb894\],
+html.theme-azure .text-\[\#cbb995\],
+html.theme-azure .text-\[\#cbbba0\],
+html.theme-azure .text-\[\#d1c4a6\],
+html.theme-azure .text-\[\#d1c5ad\],
+html.theme-azure .text-\[\#d3c2a3\],
+html.theme-azure .text-\[\#d5c5a3\],
+html.theme-azure .text-\[\#d6c5a3\],
+html.theme-azure .text-\[\#d6c7a5\],
+html.theme-azure .text-\[\#d6c7a7\],
+html.theme-azure .text-\[\#d6e5de\],
+html.theme-azure .text-\[\#d7c8a8\],
+html.theme-azure .text-\[\#d7ccb8\],
+html.theme-azure .text-\[\#d8c8a8\],
+html.theme-azure .text-\[\#d9c396\],
+html.theme-azure .text-\[\#d9c7a3\],
+html.theme-azure .text-\[\#d9c8a5\],
+html.theme-azure .text-\[\#d9caa9\],
+html.theme-azure .text-\[\#dce7e2\],
+html.theme-azure .text-\[\#ded1b4\],
+html.theme-azure .text-\[\#dfd1b2\],
+html.theme-azure .text-\[\#dfd2b6\],
+html.theme-azure .text-\[\#dfd3b8\],
+html.theme-azure .text-\[\#e0d2b4\],
+html.theme-azure .text-\[\#e2dfd4\],
+html.theme-azure .text-\[\#e4d5b5\],
+html.theme-azure .text-\[\#e5d6b5\],
+html.theme-azure .text-\[\#e5d7b8\],
+html.theme-azure .text-\[\#e5dcc9\],
+html.theme-azure .text-\[\#e6d5b3\],
+html.theme-azure .text-\[\#e6d9bc\],
+html.theme-azure .text-\[\#e6dac0\],
+html.theme-azure .text-\[\#e6dfd1\],
+html.theme-azure .text-\[\#e7d8b7\],
+html.theme-azure .text-\[\#e8dcbf\],
+html.theme-azure .text-\[\#e8dfd0\],
+html.theme-azure .text-\[\#eadfc6\],
+html.theme-azure .text-\[\#ebdcb9\],
+html.theme-azure .text-\[\#ede3d0\],
+html.theme-azure .text-\[\#eee2c6\],
+html.theme-azure .text-\[\#efe4cb\],
+html.theme-azure .text-\[\#f4ead4\],
+html.theme-azure .text-\[\#f4ecd8\],
+html.theme-azure .text-\[\#f5dfab\],
+html.theme-azure .text-\[\#f5ebd4\],
+html.theme-azure .text-\[\#f5ecd7\],
+html.theme-azure .text-\[\#f6ecd6\],
+html.theme-azure .text-\[\#f7e5b7\],
+html.theme-azure .text-\[\#f7eed8\],
+html.theme-azure .text-\[\#faf1da\],
+html.theme-azure .text-\[\#faf3e2\],
+html.theme-azure .text-\[\#fdf2d4\],
+html.theme-azure .text-\[\#fff1c7\],
+html.theme-azure .text-\[\#fff1cb\],
+html.theme-azure .text-\[\#fff2cc\],
+html.theme-azure .text-\[\#fff3cd\],
+html.theme-azure .text-\[\#fff3ce\],
+html.theme-azure .text-\[\#fff3cf\],
+html.theme-azure .text-\[\#fff3d1\],
+html.theme-azure .text-\[\#fff4d4\] {
+  color: #0f2544 !important;
+}
+
+/* Secondary Ink (Cool Slate Blue) (30) */
+html.theme-azure .text-\[\#6c5743\],
+html.theme-azure .text-\[\#7a6b5d\],
+html.theme-azure .text-\[\#7d5c24\],
+html.theme-azure .text-\[\#7d715a\],
+html.theme-azure .text-\[\#857463\],
+html.theme-azure .text-\[\#8a7c62\],
+html.theme-azure .text-\[\#8b745d\],
+html.theme-azure .text-\[\#8d7d62\],
+html.theme-azure .text-\[\#8f7d5b\],
+html.theme-azure .text-\[\#8f8064\],
+html.theme-azure .text-\[\#948469\],
+html.theme-azure .text-\[\#9eb5ac\],
+html.theme-azure .text-\[\#a89677\],
+html.theme-azure .text-\[\#a89882\],
+html.theme-azure .text-\[\#b4a182\],
+html.theme-azure .text-\[\#b4a483\],
+html.theme-azure .text-\[\#b7a582\],
+html.theme-azure .text-\[\#b7a685\],
+html.theme-azure .text-\[\#b7a789\],
+html.theme-azure .text-\[\#b8a581\],
+html.theme-azure .text-\[\#b9a682\],
+html.theme-azure .text-\[\#b9a886\],
+html.theme-azure .text-\[\#b9a888\],
+html.theme-azure .text-\[\#b9aa8c\],
+html.theme-azure .text-\[\#bfa984\],
+html.theme-azure .text-\[\#bfb090\],
+html.theme-azure .text-\[\#c2b293\],
+html.theme-azure .text-\[\#c3b393\],
+html.theme-azure .text-\[\#c4b494\],
+html.theme-azure .text-\[\#c7b38b\] {
+  color: #476282 !important;
+}
+
+/* Accent Ink (Royal Azure) (5) */
+html.theme-azure .text-\[\#c99c4a\],
+html.theme-azure .text-\[\#e2be76\],
+html.theme-azure .text-\[\#eab308\],
+html.theme-azure .text-\[\#f5d59c\],
+html.theme-azure .text-\[\#fde68a\] {
+  color: #2563eb !important;
+}
+
+/* Emerald Semantic Text (5) */
+html.theme-azure .text-\[\#86efac\],
+html.theme-azure .text-\[\#b9e6cf\],
+html.theme-azure .text-\[\#c9e6d8\],
+html.theme-azure .text-\[\#dcfce7\],
+html.theme-azure .text-\[\#ecfdf5\] {
+  color: #047857 !important;
+}
+
+/* Rose Semantic Text (5) */
+html.theme-azure .text-\[\#fca5a5\],
+html.theme-azure .text-\[\#fecaca\],
+html.theme-azure .text-\[\#fee2e2\],
+html.theme-azure .text-\[\#fef2f2\],
+html.theme-azure .text-\[\#fff1f2\] {
+  color: #be123c !important;
+}
+
+/* Amber Semantic Text (2) */
+html.theme-azure .text-\[\#fef08a\],
+html.theme-azure .text-\[\#fef3c7\] {
+  color: #b45309 !important;
+}
+
+/* Sky Semantic Text (3) */
+html.theme-azure .text-\[\#a5f3fc\],
+html.theme-azure .text-\[\#bfdbfe\],
+html.theme-azure .text-\[\#dbeafe\] {
+  color: #1d4ed8 !important;
+}
+
+/* Violet Semantic Text (5) */
+html.theme-azure .text-\[\#c084fc\],
+html.theme-azure .text-\[\#e2d7f8\],
+html.theme-azure .text-\[\#f3e8ff\],
+html.theme-azure .text-\[\#f5d0eb\],
+html.theme-azure .text-\[\#fce7f3\] {
+  color: #6d28d9 !important;
+}
+
+/* Tailwind Named Pastel Texts on Light Surfaces */
+html.theme-azure .text-emerald-100,
+html.theme-azure .text-emerald-200,
+html.theme-azure .text-emerald-300,
+html.theme-azure .text-emerald-100\/95 { color: #047857 !important; }
+html.theme-azure .text-rose-100,
+html.theme-azure .text-rose-200,
+html.theme-azure .text-rose-300,
+html.theme-azure .text-rose-400 { color: #be123c !important; }
+html.theme-azure .text-amber-100,
+html.theme-azure .text-amber-200,
+html.theme-azure .text-amber-300,
+html.theme-azure .text-orange-100 { color: #b45309 !important; }
+html.theme-azure .text-sky-100,
+html.theme-azure .text-sky-200,
+html.theme-azure .text-sky-300,
+html.theme-azure .text-sky-400 { color: #1d4ed8 !important; }
+html.theme-azure .text-violet-100,
+html.theme-azure .text-violet-200,
+html.theme-azure .text-violet-300 { color: #6d28d9 !important; }
+
+/* Subtle Light-Blue Borders (37) */
+html.theme-azure .border-\[\#5c4b3c\]\/40,
+html.theme-azure .border-\[\#5e4d3c\]\/50,
+html.theme-azure .border-\[\#5e4d3e\],
+html.theme-azure .border-\[\#7d5c24\]\/60,
+html.theme-azure .border-\[\#a87e38\]\/75,
+html.theme-azure .border-\[\#a87e38\]\/85,
+html.theme-azure .border-\[\#a88a56\],
+html.theme-azure .border-\[\#b48940\]\/70,
+html.theme-azure .border-\[\#b48940\]\/75,
+html.theme-azure .border-\[\#b48940\]\/80,
+html.theme-azure .border-\[\#b99b66\]\/45,
+html.theme-azure .border-\[\#b99b66\]\/55,
+html.theme-azure .border-\[\#b99b66\]\/60,
+html.theme-azure .border-\[\#b99b66\]\/65,
+html.theme-azure .border-\[\#b99b66\]\/70,
+html.theme-azure .border-\[\#b99b66\]\/75,
+html.theme-azure .border-\[\#c6ad7c\],
+html.theme-azure .border-\[\#c8ae7d\],
+html.theme-azure .border-\[\#c8ae7d\]\/60,
+html.theme-azure .border-\[\#c8ae7d\]\/70,
+html.theme-azure .border-\[\#c8ae7d\]\/80,
+html.theme-azure .border-\[\#c99c4a\]\/15,
+html.theme-azure .border-\[\#c99c4a\]\/18,
+html.theme-azure .border-\[\#c99c4a\]\/20,
+html.theme-azure .border-\[\#c99c4a\]\/22,
+html.theme-azure .border-\[\#c99c4a\]\/25,
+html.theme-azure .border-\[\#c99c4a\]\/30,
+html.theme-azure .border-\[\#c99c4a\]\/35,
+html.theme-azure .border-\[\#c99c4a\]\/40,
+html.theme-azure .border-\[\#c99c4a\]\/45,
+html.theme-azure .border-\[\#c99c4a\]\/50,
+html.theme-azure .border-\[\#c99c4a\]\/55,
+html.theme-azure .border-\[\#c99c4a\]\/65,
+html.theme-azure .border-\[\#c99c4a\]\/80,
+html.theme-azure .border-\[\#d5be93\]\/60,
+html.theme-azure .border-\[\#d5be93\]\/65,
+html.theme-azure .border-\[\#d6ae63\]\/80 {
+  border-color: #cfe0f5 !important;
+}
+
+/* Accent Azure Borders (24) */
+html.theme-azure .border-\[\#60a5fa\]\/55,
+html.theme-azure .border-\[\#60a5fa\]\/70,
+html.theme-azure .border-\[\#e2be76\],
+html.theme-azure .border-\[\#e2be76\]\/55,
+html.theme-azure .border-\[\#e2be76\]\/60,
+html.theme-azure .border-\[\#e2be76\]\/65,
+html.theme-azure .border-\[\#e2be76\]\/70,
+html.theme-azure .border-\[\#e2be76\]\/75,
+html.theme-azure .border-\[\#e2be76\]\/80,
+html.theme-azure .border-\[\#e2be76\]\/85,
+html.theme-azure .border-\[\#eab308\]\/55,
+html.theme-azure .border-\[\#f5dfab\],
+html.theme-azure .border-\[\#f5dfab\]\/70,
+html.theme-azure .border-\[\#f5dfab\]\/75,
+html.theme-azure .border-\[\#f5dfab\]\/85,
+html.theme-azure .border-\[\#fde68a\],
+html.theme-azure .border-\[\#fde68a\]\/75,
+html.theme-azure .border-\[\#fde68a\]\/80,
+html.theme-azure .border-\[\#fde68a\]\/85,
+html.theme-azure .border-\[\#fff0be\],
+html.theme-azure .border-\[\#fff0be\]\/80,
+html.theme-azure .border-\[\#fff0be\]\/85,
+html.theme-azure .border-\[\#fff1c2\],
+html.theme-azure .border-\[\#fff2c2\] {
+  border-color: #3b82f6 !important;
+}
+
+/* ============================================================================
+ * PROTECTED SURFACES (Higher specificity at end of azure-theme.css — zero :not!)
+ * ========================================================================== */
+
+html.theme-azure [data-primary-cta="true"]:not(:disabled) {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28) !important;
+}
+html.theme-azure [data-primary-cta="true"]:not(:disabled):hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+}
+html.theme-azure [data-primary-cta="true"]:not(:disabled) span,
+html.theme-azure [data-primary-cta="true"]:not(:disabled) svg {
+  color: #ffffff !important;
+}
+
+html.theme-azure [data-suit-pill="true"],
+html.theme-azure [data-suit-pill="true"] span,
+html.theme-azure [data-suit-pill="true"] div,
+html.theme-azure [data-suit-pill="true"] p {
+  color: #ffffff !important;
+}
+
+html.theme-azure [data-card-surface="true"] {
+  box-shadow: 0 6px 16px rgba(15, 37, 68, 0.22), 0 2px 4px rgba(15, 37, 68, 0.12) !important;
+}
+html.theme-azure [data-card-surface="true"] .text-\[\#fff1c7\],
+html.theme-azure [data-card-surface="true"] .text-\[\#fff4d4\],
+html.theme-azure [data-card-surface="true"] .text-\[\#fff6dc\],
+html.theme-azure [data-card-surface="true"] .text-\[\#f5dfab\],
+html.theme-azure [data-card-surface="true"] .text-\[\#fde68a\],
+html.theme-azure [data-card-surface="true"] .text-\[\#f5d59c\] {
+  color: #fdf0c9 !important;
+}
+html.theme-azure [data-card-surface="true"] .border-\[\#f5dfab\],
+html.theme-azure [data-card-surface="true"] .border-\[\#f5dfab\]\/75,
+html.theme-azure [data-card-surface="true"] .border-\[\#f5dfab\]\/85,
+html.theme-azure [data-card-surface="true"] .border-\[\#e2be76\]\/60 {
+  border-color: rgba(245, 223, 171, 0.85) !important;
+}

@@ -1,0 +1,405 @@
+import React, { useMemo } from 'react';
+import {
+  Award,
+  BookOpen,
+  Crown,
+  Eye,
+  Feather,
+  Flame,
+  Home,
+  Medal,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Swords,
+  Trophy,
+  Wand2,
+} from 'lucide-react';
+import type { GameLengthMode, GameState, Player, UiTheme } from '../engine/types';
+import { getSortedStandings } from '../engine/scoring';
+import { ACHIEVEMENTS } from '../storage/persistence';
+import { CharacterAvatar } from './CharacterAvatar';
+import { ScoreProgressionChart } from './TruthPadModal';
+
+export interface VictoryScreenProps {
+  state: GameState;
+  uiTheme?: UiTheme;
+  newlyUnlockedAchievementIds: string[];
+  onPlayAgain: () => void;
+  onReturnLobby: () => void;
+  onOpenTruthPad: () => void;
+}
+
+const LENGTH_MODE_LABELS: Record<GameLengthMode, string> = {
+  standard: '标准完整局',
+  amigoTournament: 'AMIGO 锦标赛',
+  special6: 'BGA 精选 6 轮',
+  first5: '前 5 轮快速',
+  first7: '前 7 轮进阶',
+  custom: '自定义轮次',
+};
+
+function renderAchievementIcon(iconName: string) {
+  const cls = 'h-4 w-4 shrink-0';
+  switch (iconName) {
+    case 'Trophy':
+      return <Trophy className={cls} />;
+    case 'Eye':
+      return <Eye className={cls} />;
+    case 'Sparkles':
+      return <Sparkles className={cls} />;
+    case 'Feather':
+      return <Feather className={cls} />;
+    case 'Flame':
+      return <Flame className={cls} />;
+    case 'Crown':
+      return <Crown className={cls} />;
+    case 'Award':
+      return <Award className={cls} />;
+    case 'Wand2':
+      return <Wand2 className={cls} />;
+    case 'ShieldCheck':
+      return <ShieldCheck className={cls} />;
+    case 'Swords':
+      return <Swords className={cls} />;
+    case 'BookOpen':
+      return <BookOpen className={cls} />;
+    default:
+      return <Star className={cls} />;
+  }
+}
+
+function getAvatarKey(player: Player) {
+  return player.isHuman ? ('player' as const) : (player.personaId ?? 'luna');
+}
+
+export const VictoryScreen: React.FC<VictoryScreenProps> = ({
+  state,
+  uiTheme = 'emerald',
+  newlyUnlockedAchievementIds,
+  onPlayAgain,
+  onReturnLobby,
+  onOpenTruthPad,
+}) => {
+  const standings = useMemo(
+    () => getSortedStandings(state.players),
+    [state.players]
+  );
+
+  const bestRoundDeltaByPlayer = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const player of state.players) {
+      let best = Number.NEGATIVE_INFINITY;
+      for (const round of state.roundHistory) {
+        const res = round.results.find((entry) => entry.playerId === player.id);
+        if (res && res.delta > best) {
+          best = res.delta;
+        }
+      }
+      map.set(player.id, best === Number.NEGATIVE_INFINITY ? 0 : best);
+    }
+    return map;
+  }, [state.players, state.roundHistory]);
+
+  const champion = standings[0];
+  const topScore = champion?.score ?? 0;
+  const coChampions = standings.filter((p) => p.score === topScore);
+  const human = state.players.find((p) => p.isHuman) ?? standings[0];
+  const humanRank =
+    1 + state.players.filter((p) => p.score > (human?.score ?? 0)).length;
+  const humanWon = human ? human.score === topScore : false;
+
+  const unlockedAchievements = useMemo(() => {
+    const idSet = new Set(newlyUnlockedAchievementIds);
+    return ACHIEVEMENTS.filter((item) => idSet.has(item.id));
+  }, [newlyUnlockedAchievementIds]);
+
+  return (
+    <div className="baize-surface flex h-screen w-full flex-col overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-5">
+        {/* Champion Spotlight Guild Hall Banner */}
+        <section className="walnut-surface brass-frame relative overflow-hidden rounded-2xl px-6 py-5 sm:px-8 sm:py-6">
+          <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+              {champion && (
+                <CharacterAvatar
+                  avatarKey={getAvatarKey(champion)}
+                  name={champion.name}
+                  accentColor={champion.accentColor}
+                  size="xl"
+                  isActive
+                />
+              )}
+
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#e2be76]/60 bg-[#2e1e10] px-3 py-1 text-xs font-bold text-[#f5dfab]">
+                  <Crown className="h-3.5 w-3.5 text-[#f5dfab]" />
+                  <span>
+                    {coChampions.length > 1
+                      ? `并列冠军（${coChampions.length} 位）`
+                      : '本局桂冠得主'}
+                  </span>
+                </div>
+
+                <h1 className="mt-2 font-display text-2xl font-bold tracking-wide text-[#faf3e2] sm:text-3xl">
+                  {coChampions.length > 1
+                    ? coChampions.map((p) => p.name).join(' · ')
+                    : champion?.name ?? '—'}
+                </h1>
+
+                <p className="mt-1.5 text-sm font-medium text-[#d9c7a3]">
+                  {humanWon ? (
+                    <span className="font-bold text-[#86efac]">
+                      荣耀加冕！你以精准预言与高超牌技摘得本局桂冠。
+                    </span>
+                  ) : (
+                    <span>
+                      你本局以{' '}
+                      <span className="font-mono-num font-bold text-[#f5dfab]">
+                        {human?.score ?? 0}
+                      </span>{' '}
+                      分位列第{' '}
+                      <span className="font-mono-num font-bold text-[#f5dfab]">
+                        {humanRank}
+                      </span>{' '}
+                      名（距冠军差{' '}
+                      <span className="font-mono-num font-bold text-[#fca5a5]">
+                        {topScore - (human?.score ?? 0)}
+                      </span>{' '}
+                      分）。
+                    </span>
+                  )}
+                </p>
+
+                <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-xs sm:justify-start">
+                  <span className="rounded-md border border-[#c99c4a]/40 bg-[#120b07] px-2.5 py-1 text-[#d9c7a3]">
+                    {state.players.length} 人对局
+                  </span>
+                  <span className="rounded-md border border-[#c99c4a]/40 bg-[#120b07] px-2.5 py-1 text-[#d9c7a3]">
+                    {LENGTH_MODE_LABELS[state.config.lengthMode]} ·{' '}
+                    {state.roundHistory.length} 轮
+                  </span>
+                  {state.config.enableAnniversaryCards && (
+                    <span className="rounded-md border border-[#e2be76]/55 bg-[#2d2110] px-2.5 py-1 font-semibold text-[#f5dfab]">
+                      25周年扩展 ({state.config.enabledSpecialCards.length} 张特殊牌)
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Champion Score Plaque */}
+            <div className="flex flex-col items-center rounded-2xl border border-[#e2be76]/60 bg-[#130c08]/90 px-6 py-4 text-center shadow-inner">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#cbb894]">
+                <Trophy className="h-4 w-4 text-[#e2be76]" />
+                <span>冠军最终得分</span>
+              </div>
+              <div className="mt-1 font-num text-4xl font-bold text-[#f5dfab]">
+                {topScore}
+              </div>
+              <div className="mt-1 font-mono-num text-xs text-[#b8a581]">
+                精准命中 {champion?.totalExactBids ?? 0} /{' '}
+                {champion?.totalBidsMade ?? state.roundHistory.length} 轮
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Newly Unlocked Achievements Banner */}
+        {unlockedAchievements.length > 0 && (
+          <section className="rounded-2xl border border-[#e2be76]/70 bg-[#1e150c]/92 p-4 shadow-lg">
+            <div className="mb-3 flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#f5dfab]" />
+              <h2 className="font-display text-base font-bold text-[#f5dfab]">
+                本局解锁新成就（+{unlockedAchievements.length}）
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {unlockedAchievements.map((ach) => (
+                <div
+                  key={ach.id}
+                  className="flex items-start gap-3 rounded-xl border border-[#c99c4a]/65 bg-[#2a1d11] px-3.5 py-2.5"
+                >
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f5dfab]/70 bg-[#462f14] text-[#f5dfab]">
+                    {renderAchievementIcon(ach.iconName)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-display text-sm font-bold text-[#fff3cf]">
+                      {ach.titleZh}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#d6c5a3]">{ach.descZh}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Standings Table & Full Score Trajectory Chart */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+          {/* Complete Ranked Standings Table */}
+          <section className="walnut-surface brass-frame overflow-hidden rounded-2xl lg:col-span-6">
+            <div className="flex items-center justify-between border-b border-[#c99c4a]/40 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Medal className="h-4 w-4 text-[#e2be76]" />
+                <h2 className="font-display text-base font-bold text-[#f5dfab]">
+                  最终战绩排名
+                </h2>
+              </div>
+              <span className="text-xs text-[#cbb894]">
+                同分按精准命中轮次优先
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#c99c4a]/30 bg-[#140d08] text-xs text-[#cbb894]">
+                    <th className="px-3.5 py-2.5 font-semibold">排名</th>
+                    <th className="px-3 py-2.5 font-semibold">玩家</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">最终总分</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">精准命中</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">命中率</th>
+                    <th className="px-3.5 py-2.5 text-right font-semibold">单轮最高</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {standings.map((player) => {
+                    const rank =
+                      1 +
+                      state.players.filter((other) => other.score > player.score)
+                        .length;
+                    const hitRate =
+                      player.totalBidsMade > 0
+                        ? Math.round(
+                            (player.totalExactBids / player.totalBidsMade) * 100
+                          )
+                        : 0;
+                    const bestDelta = bestRoundDeltaByPlayer.get(player.id) ?? 0;
+
+                    return (
+                      <tr
+                        key={player.id}
+                        className={`border-b border-[#c99c4a]/20 transition-colors ${
+                          player.isHuman
+                            ? 'bg-[#2a3b2f]/60'
+                            : rank === 1
+                              ? 'bg-[#2e2011]/70'
+                              : 'hover:bg-[#231710]/70'
+                        }`}
+                      >
+                        <td className="px-3.5 py-2.5">
+                          <span
+                            className={`inline-flex h-6 min-w-[28px] items-center justify-center rounded-md px-1.5 font-mono-num text-xs font-bold ${
+                              rank === 1
+                                ? 'bg-[#e2be76] text-[#1c1208]'
+                                : rank === 2
+                                  ? 'bg-[#cbd5e1] text-[#1e293b]'
+                                  : rank === 3
+                                    ? 'bg-[#c97e48] text-[#1c1208]'
+                                    : 'bg-[#2c1f16] text-[#cbb894]'
+                            }`}
+                          >
+                            #{rank}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <CharacterAvatar
+                              avatarKey={getAvatarKey(player)}
+                              name={player.name}
+                              accentColor={player.accentColor}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate font-semibold text-[#faf3e2]">
+                                  {player.name}
+                                </span>
+                                {player.isHuman && (
+                                  <span className="rounded bg-[#c99c4a] px-1.5 py-0.5 text-[10px] font-bold text-[#1a1109]">
+                                    你
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-num text-base font-bold text-[#f5dfab]">
+                          {player.score}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono-num text-xs text-[#e5dcc9]">
+                          {player.totalExactBids} / {player.totalBidsMade}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono-num text-xs font-semibold text-[#86efac]">
+                          {hitRate}%
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-mono-num text-xs font-semibold text-[#f5dfab]">
+                          {bestDelta >= 0 ? `+${bestDelta}` : bestDelta}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Full Match Score Trajectory Chart */}
+          <section className="walnut-surface brass-frame rounded-2xl p-4 lg:col-span-6">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-[#f5dfab]">
+                全场积分走势图
+              </h2>
+              <span className="text-xs text-[#cbb894]">
+                悬停可回看任意回合分数
+              </span>
+            </div>
+            <ScoreProgressionChart
+              players={state.players}
+              roundHistory={state.roundHistory}
+              theme={uiTheme === 'azure' ? 'parchment' : 'dark'}
+            />
+          </section>
+        </div>
+
+        {/* Bottom Action Controls */}
+        <footer className="flex flex-wrap items-center justify-center gap-3 pb-2 pt-1">
+          <button
+            type="button"
+            data-primary-cta="true"
+            onClick={onPlayAgain}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#fff0be] px-6 py-3 font-display text-sm font-bold text-[#1a1109] shadow-[0_8px_22px_rgba(0,0,0,0.5)] transition-transform hover:brightness-105 active:scale-[0.98]"
+            style={{
+              background:
+                'linear-gradient(180deg, #f5dfab 0%, #d8ab54 55%, #b5842e 100%)',
+            }}
+          >
+            <RefreshCw className="h-4 w-4" />
+            <span>原班人马再来一局</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenTruthPad}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/65 bg-[#281a11] px-5 py-3 text-sm font-semibold text-[#f5dfab] shadow-md transition-colors hover:bg-[#382518]"
+          >
+            <ScrollText className="h-4 w-4" />
+            <span>查看完整真理之书</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onReturnLobby}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/45 bg-[#112c24] px-5 py-3 text-sm font-semibold text-[#e6dfd1] shadow-md transition-colors hover:border-[#e2be76]/75 hover:bg-[#193d32]"
+          >
+            <Home className="h-4 w-4" />
+            <span>返回牌桌大厅</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+};
