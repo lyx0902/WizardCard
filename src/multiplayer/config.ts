@@ -40,10 +40,30 @@ function safeStorageRemove(key: string): void {
   }
 }
 
+/**
+ * Normalizes a Supabase project URL by stripping accidental copied API subpaths
+ * (such as `/rest/v1`, `/realtime/v1`, `/auth/v1`, `/storage/v1`, `/functions/v1`).
+ */
+export function normalizeSupabaseUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const cleanPath = parsed.pathname
+      .replace(/\/(rest|realtime|auth|storage|functions)\/v\d+\/?.*$/i, '')
+      .replace(/\/+$/, '');
+    return `${parsed.origin}${cleanPath}`;
+  } catch {
+    return trimmed
+      .replace(/\/(rest|realtime|auth|storage|functions)\/v\d+\/?.*$/i, '')
+      .replace(/\/+$/, '');
+  }
+}
+
 export function getEnvRealtimeConfig(): RealtimeServiceConfig {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
   return {
-    supabaseUrl: (env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, ''),
+    supabaseUrl: normalizeSupabaseUrl(env.VITE_SUPABASE_URL ?? ''),
     supabaseAnonKey: (env.VITE_SUPABASE_ANON_KEY ?? '').trim(),
     publicWebUrl: (env.VITE_PUBLIC_WEB_URL ?? DEFAULT_PUBLIC_WEB_URL).trim(),
   };
@@ -56,7 +76,7 @@ export function loadSavedRealtimeOverride(): Partial<RealtimeServiceConfig> | nu
     const parsed = JSON.parse(raw) as Partial<RealtimeServiceConfig>;
     if (!parsed || typeof parsed !== 'object') return null;
     return {
-      supabaseUrl: typeof parsed.supabaseUrl === 'string' ? parsed.supabaseUrl.trim().replace(/\/+$/, '') : '',
+      supabaseUrl: typeof parsed.supabaseUrl === 'string' ? normalizeSupabaseUrl(parsed.supabaseUrl) : '',
       supabaseAnonKey: typeof parsed.supabaseAnonKey === 'string' ? parsed.supabaseAnonKey.trim() : '',
       publicWebUrl: typeof parsed.publicWebUrl === 'string' ? parsed.publicWebUrl.trim() : '',
     };
@@ -67,7 +87,7 @@ export function loadSavedRealtimeOverride(): Partial<RealtimeServiceConfig> | nu
 
 export function saveRealtimeOverride(config: Partial<RealtimeServiceConfig>): void {
   const cleaned = {
-    supabaseUrl: (config.supabaseUrl ?? '').trim().replace(/\/+$/, ''),
+    supabaseUrl: normalizeSupabaseUrl(config.supabaseUrl ?? ''),
     supabaseAnonKey: (config.supabaseAnonKey ?? '').trim(),
     publicWebUrl: (config.publicWebUrl ?? '').trim(),
   };
@@ -82,7 +102,7 @@ export function getEffectiveRealtimeConfig(): RealtimeServiceConfig {
   const envCfg = getEnvRealtimeConfig();
   const override = loadSavedRealtimeOverride();
   return {
-    supabaseUrl: override?.supabaseUrl || envCfg.supabaseUrl,
+    supabaseUrl: normalizeSupabaseUrl(override?.supabaseUrl || envCfg.supabaseUrl),
     supabaseAnonKey: override?.supabaseAnonKey || envCfg.supabaseAnonKey,
     publicWebUrl: override?.publicWebUrl || envCfg.publicWebUrl || DEFAULT_PUBLIC_WEB_URL,
   };

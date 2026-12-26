@@ -15,6 +15,7 @@ import {
   buildInviteUrl,
   MemoryRoomHub,
   normalizeRoomCodeInput,
+  normalizeSupabaseUrl,
   OnlineRoomController,
   type OnlineRoomViewState,
 } from '../index';
@@ -134,13 +135,19 @@ describe('WizardCard Multiplayer Engine & Protocol', () => {
     expect(afterPlay.currentTrick[0].card.id).toBe(leader.hand[0].id);
   });
 
-  it('normalizes room codes & invite URLs cleanly', () => {
+  it('normalizes room codes, Supabase URLs & invite URLs cleanly', () => {
     expect(normalizeRoomCodeInput('  wiz-k7m9p2  ')).toBe('K7M9P2');
     expect(
       normalizeRoomCodeInput('https://lyx0902.github.io/WizardCard/?room=ab3c9d&mode=supabase'),
     ).toBe('AB3C9D');
+    expect(normalizeSupabaseUrl('https://demo.supabase.co/rest/v1/')).toBe(
+      'https://demo.supabase.co',
+    );
+    expect(normalizeSupabaseUrl('https://demo.supabase.co/realtime/v1')).toBe(
+      'https://demo.supabase.co',
+    );
     const url = buildInviteUrl('K7M9P2', 'supabase', {
-      supabaseUrl: 'https://demo.supabase.co',
+      supabaseUrl: 'https://demo.supabase.co/rest/v1',
       supabaseAnonKey: 'demo-key-1234567890',
       publicWebUrl: 'https://lyx0902.github.io/WizardCard/',
     });

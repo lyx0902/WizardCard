@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import { normalizeSupabaseUrl } from './config';
 import type {
   PresencePeer,
   RealtimeServiceConfig,
@@ -18,17 +19,19 @@ import type {
 const supabaseClientCache = new Map<string, SupabaseClient>();
 
 function getOrCreateSupabaseClient(cfg: RealtimeServiceConfig): SupabaseClient {
-  const cacheKey = `${cfg.supabaseUrl}::${cfg.supabaseAnonKey}`;
+  const normalizedUrl = normalizeSupabaseUrl(cfg.supabaseUrl);
+  const cacheKey = `${normalizedUrl}::${cfg.supabaseAnonKey}`;
   const cached = supabaseClientCache.get(cacheKey);
   if (cached) return cached;
 
-  const client = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+  const client = createClient(normalizedUrl, cfg.supabaseAnonKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },
     realtime: {
+      timeout: 15000,
       params: {
         eventsPerSecond: 20,
       },
@@ -47,7 +50,10 @@ export class SupabaseRealtimeTransport implements RoomTransport {
   private closed = false;
 
   constructor(cfg: RealtimeServiceConfig) {
-    this.cfg = cfg;
+    this.cfg = {
+      ...cfg,
+      supabaseUrl: normalizeSupabaseUrl(cfg.supabaseUrl),
+    };
   }
 
   async connect(
@@ -109,12 +115,20 @@ export class SupabaseRealtimeTransport implements RoomTransport {
 
     await new Promise<void>((resolve, reject) => {
       let settled = false;
+      const cleanupFailedChannel = () => {
+        if (this.channel === channel && this.client === client) {
+          this.channel = null;
+        }
+        void client.removeChannel(channel).catch(() => {});
+      };
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
-        this.statusCb?.('error', '连接 Supabase Realtime 超时，请检查网络或配置参数。');
-        reject(new Error('连接 Supabase Realtime 超时，请检查网络或配置参数。'));
-      }, 12000);
+        cleanupFailedChannel();
+        const reason = '连接 Supabase Realtime 超时（18s），请检查网络或核对项目 URL / Key。';
+        this.statusCb?.('error', reason);
+        reject(new Error(reason));
+      }, 18000);
 
       channel.subscribe((status, err) => {
         if (this.closed) return;
@@ -132,12 +146,13 @@ export class SupabaseRealtimeTransport implements RoomTransport {
           const reason =
             err?.message ||
             (status === 'TIMED_OUT'
-              ? '实时通道握手超时，请检查网络状态。'
-              : '实时通道连接异常，请核对 Supabase URL 与 Anon Key。');
+              ? '实时通道握手超时，请检查网络状态或项目 Realtime 开关。'
+              : '实时通道连接异常，请核对 Supabase URL（不含 /rest/v1）与 Publishable/Anon Key。');
           this.statusCb?.(settled ? 'reconnecting' : 'error', reason);
           if (!settled) {
             settled = true;
             clearTimeout(timer);
+            cleanupFailedChannel();
             reject(new Error(reason));
           }
         } else if (status === 'CLOSED') {
