@@ -383,7 +383,8 @@ export async function saveActiveGame(state: GameState | null): Promise<boolean> 
 
 export async function recordFinishedGame(
   profile: PlayerProfileStats,
-  finalState: GameState
+  finalState: GameState,
+  localPlayerId?: string
 ): Promise<RecordFinishedGameResult> {
   const base = normalizeProfile(profile);
 
@@ -393,7 +394,11 @@ export async function recordFinishedGame(
   }
 
   const human =
-    finalState.players.find((player) => player.isHuman) ?? finalState.players[0];
+    (localPlayerId
+      ? finalState.players.find((player) => player.id === localPlayerId)
+      : undefined) ??
+    finalState.players.find((player) => player.isHuman) ??
+    finalState.players[0];
   if (!human) {
     return { profile: base, newlyUnlocked: [] };
   }

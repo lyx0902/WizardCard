@@ -1,9 +1,9 @@
 <div align="center">
   <img src="public/assets/app-icon.png" width="76" height="76" alt="WizardCard Logo" />
   <h1>WizardCard · 巫师牌</h1>
-  <p><strong>完整复刻 BoardGameArena &amp; AMIGO 官方规则与 25 周年纪念扩展的 Windows 桌面单机巫师牌</strong></p>
-  <p>原版 60 张实绘卡面、25 周年 7 张特殊牌、六大策略 AI（ISMCTS）、浅蓝极简 / 翡翠典藏双主题瞬切、全 68 张卡牌图鉴、真理之书记分簿、程序化桌面音效、单文件 .exe 开箱即玩</p>
-  <p>v1.0.0 | <a href="LICENSE">MIT License</a> | Electron 桌面单机版 | Windows x64 | 离线零依赖</p>
+  <p><strong>完整复刻 BoardGameArena &amp; AMIGO 官方规则与 25 周年纪念扩展的桌面单机 &amp; 好友联机巫师牌</strong></p>
+  <p>原版 60 张实绘卡面、25 周年 7 张特殊牌、六大策略 AI（ISMCTS）、GitHub Pages 网页直玩 &amp; Supabase 零后端好友联机、浅蓝极简 / 翡翠典藏双主题瞬切、全 68 张卡牌图鉴、单文件 .exe 开箱即玩</p>
+  <p>v1.0.0 | <a href="LICENSE">MIT License</a> | Electron 桌面版 &amp; GitHub Pages 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
   <p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
@@ -97,6 +97,7 @@
   - 顶部一键无闪烁切换 **「浅蓝极简」** 与 **「翡翠典藏」** 两大页面视觉底座。
   - 内置经过 `218×360` 高清插值与锐化优化的 **61 张 AMIGO 1996 原版实绘卡面与裂纹石卡背**，并可随时切换 **「典藏重绘版」** 与 **「BGA 极清竞技版」**。
   - 独立 **卡牌图鉴** 窗口展示全部 68 张卡面，支持分类筛选与 1:1 高清放大翻页。
+- **零后端好友共享联机（GitHub Pages 网页版 × 桌面 `.exe` 互通）**：基于 **Supabase Realtime（Broadcast + Presence）** 实现无需自建云主机与公网 IP 的 3–6 人实时约局（空位自动由 AI 补齐）；房主生成 6 位房间码与 GitHub Pages 邀请链接，好友浏览器点开即入座；内置 **WebCrypto ECDH + AES-GCM 端到端手牌加密**（防抓包偷牌）、断线令牌无缝重连、离线 **AI 临时托管**、多端轮末就绪倒计时与快捷互动气泡，并附带免配置的「本机多标签回路」用于本地体验。
 - **桌面级视听与持久化体验**：内置实时总叫分超/欠叫提示条、上一墩回看、实时对局实录、真理之书记分簿与积分走势图、12 项生涯荣誉成就、零外部音频依赖的 **Web Audio API 程序化桌面音效**（洗牌、发牌、落牌、巫师奥术、小丑铃音、巨龙咆哮、仙女闪烁、炸弹爆破等），以及 Electron 原子写入自动存档与断点续玩。
 
 ---
@@ -132,13 +133,18 @@
 
 ## 快速启动与构建
 
-### 方式一：单文件便携版直接开玩（推荐）
+### 方式一：浏览器零安装在线直玩 & 邀请好友联机
 
-无需安装 Node.js 或任何运行时环境，前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 下载单文件便携版 **`WizardCard.exe`**（约 78 MB），双击即可启动完整桌面版（首次打开需约 1–2 秒解压便携运行时）。
+直接访问 GitHub Pages 静态网页版：**https://lyx0902.github.io/WizardCard/**（支持电脑与手机浏览器零下载单机或联机）。
 
-### 方式二：免解压目录版秒开
+- **启用零后端跨网联机（3 步，无需服务器与公网 IP）**：
+  1. 在 [Supabase](https://supabase.com) 免费创建一个项目（无需建表，仅使用自带的 Realtime Broadcast + Presence）。
+  2. 在本仓库 **Settings → Secrets and variables → Actions → Variables** 中新增 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`（或在应用内「好友联机 → 配置 Supabase」直接填入保存）。
+  3. 重新触发一次 `Deploy Web Edition to GitHub Pages` 工作流，之后你在 Windows `.exe` 或网页端建房复制邀请链接发给微信/QQ 好友，对方点开即可跨网同桌开黑。
 
-在 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 下载 **`WizardCard-v1.0.0-win-x64-unpacked.zip`**，解压后双击其中的 **`WizardCard.exe`**，跳过便携自解压步骤，实现毫秒级秒开。
+### 方式二：Windows 单文件便携版（离线桌面体验）
+
+无需安装 Node.js 或任何运行时环境，前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 下载单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.0.0-win-x64-unpacked.zip`**，双击即可启动完整桌面版，且支持直接建房与 GitHub Pages 网页好友互通。
 
 ### 方式三：开发者从源码运行、测试与重新打包
 

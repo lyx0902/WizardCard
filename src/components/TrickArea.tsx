@@ -15,6 +15,7 @@ import { NoTrumpCrest, SpecialCrest, SuitCrest } from './SuitCrest';
 
 export interface TrickAreaProps {
   state: GameState;
+  localPlayerId?: string;
   seatPositions: Record<string, { xPct: number; yPct: number }>;
   onToggleLastTrick?: () => void;
 }
@@ -114,6 +115,7 @@ function isPlayTrump(play: PlayedCard, state: GameState): boolean {
 
 export const TrickArea: React.FC<TrickAreaProps> = ({
   state,
+  localPlayerId,
   seatPositions,
   onToggleLastTrick,
 }) => {
@@ -131,7 +133,9 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
   const playerCount = state.players.length;
   const humanIndex = Math.max(
     0,
-    state.players.findIndex((p) => p.isHuman),
+    localPlayerId
+      ? state.players.findIndex((p) => p.id === localPlayerId)
+      : state.players.findIndex((p) => p.isHuman),
   );
 
   const playerMap = useMemo(() => {
@@ -164,7 +168,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
   const cardTotalHeightPx = useSmallTrickCards ? 116 : 146;
 
   // BGA Bid-Balance computation
-  const submittedIds = Object.keys(state.bidsSubmitted);
+  const submittedIds = state.hiddenBidSubmittedIds ?? Object.keys(state.bidsSubmitted);
   const submittedCount = submittedIds.length;
   const isSecretUnrevealed =
     state.config.biddingVisibility === 'secret' && !state.bidsRevealed;

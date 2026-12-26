@@ -15,6 +15,14 @@ import type { GameState, Player } from '../engine/types';
 import { CharacterAvatar } from './CharacterAvatar';
 import { PlayingCard } from './PlayingCard';
 
+export interface OnlineSeatDisplayInfo {
+  isHost?: boolean;
+  connected: boolean;
+  aiTakeover?: boolean;
+  canToggleTakeover?: boolean;
+  onToggleTakeover?: () => void;
+}
+
 export interface PlayerSeatProps {
   player: Player;
   state: GameState;
@@ -24,6 +32,7 @@ export interface PlayerSeatProps {
   isTrickWinner?: boolean;
   showVisibleForesightCard: boolean;
   showAiThought: boolean;
+  onlineSeatInfo?: OnlineSeatDisplayInfo;
   onHoverPlaySound?: () => void;
   compact?: boolean;
   seatAlign?: 'left' | 'center' | 'right';
@@ -53,6 +62,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   isTrickWinner = false,
   showVisibleForesightCard,
   showAiThought,
+  onlineSeatInfo,
   onHoverPlaySound,
   compact = false,
   seatAlign = 'center',
@@ -87,7 +97,9 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
 
   const isRoundFinished =
     state.phase === 'round_summary' || state.phase === 'game_over';
-  const hasSubmittedBid = player.id in state.bidsSubmitted;
+  const hasSubmittedBid =
+    player.id in state.bidsSubmitted ||
+    Boolean(state.hiddenBidSubmittedIds?.includes(player.id));
   const isSecretPending = !state.bidsRevealed && !isRoundFinished;
 
   // Trick progress status pill
@@ -172,7 +184,9 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
       foresightCard.suit === state.trumpSuit,
   );
 
-  const visibleBackSlivers = Math.min(7, player.hand.length);
+  const effectiveHandCount =
+    player.hand.length > 0 ? player.hand.length : (player.handCount ?? 0);
+  const visibleBackSlivers = Math.min(7, effectiveHandCount);
   const thought = state.lastAiThought[player.id];
 
   // Place foresight card on the inward side of right-aligned seats so it never clips off the right edge
@@ -263,7 +277,34 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
               </div>
 
               <div className="mt-0.5 flex items-center justify-between gap-1.5">
-                {personaLabel ? (
+                {player.isHuman ? (
+                  <span className="inline-flex items-center gap-1 truncate text-[10px] leading-tight text-[#b7a582]">
+                    {onlineSeatInfo ? (
+                      <>
+                        <span
+                          className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
+                            onlineSeatInfo.aiTakeover
+                              ? 'bg-violet-400'
+                              : onlineSeatInfo.connected
+                                ? 'bg-emerald-400'
+                                : 'bg-amber-400 animate-pulse'
+                          }`}
+                        />
+                        <span className="truncate">
+                          {onlineSeatInfo.aiTakeover
+                            ? 'AI 托管中'
+                            : !onlineSeatInfo.connected
+                              ? '重连中'
+                              : onlineSeatInfo.isHost
+                                ? '在线房主'
+                                : '在线好友'}
+                        </span>
+                      </>
+                    ) : (
+                      <span>真人牌手</span>
+                    )}
+                  </span>
+                ) : personaLabel ? (
                   <span
                     className="truncate text-[10px] leading-tight text-[#b7a582]"
                     title={personaLabel}
@@ -287,6 +328,24 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             </div>
           </div>
 
+          {/* Host AI takeover pill when a human friend disconnects mid-game */}
+          {onlineSeatInfo?.canToggleTakeover &&
+            (!onlineSeatInfo.connected || onlineSeatInfo.aiTakeover) && (
+              <div className="mt-1 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={onlineSeatInfo.onToggleTakeover}
+                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                    onlineSeatInfo.aiTakeover
+                      ? 'border-violet-300/75 bg-violet-950/80 text-violet-100 hover:bg-violet-900'
+                      : 'border-amber-400/70 bg-amber-950/75 text-amber-100 hover:bg-amber-900'
+                  }`}
+                >
+                  {onlineSeatInfo.aiTakeover ? '取消 AI 托管' : '临时 AI 托管'}
+                </button>
+              </div>
+            )}
+
           {/* Bottom row: Bid/Trick progress pill + compact hand card fan */}
           <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-[#c99c4a]/20 pt-1.5">
             {progressBadge}
@@ -294,7 +353,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             {!hasForesightCard ? (
               <div
                 className="flex items-center gap-1.5 shrink-0"
-                title={`剩余手牌 ${player.hand.length} 张`}
+                title={`剩余手牌 ${effectiveHandCount} 张`}
               >
                 {visibleBackSlivers > 0 && (
                   <div className="relative flex items-center h-4">
@@ -316,7 +375,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                   </div>
                 )}
                 <span className="font-mono-num text-[10px] font-semibold text-[#cbb894]">
-                  {player.hand.length}张
+                  {effectiveHandCount}张
                 </span>
               </div>
             ) : (

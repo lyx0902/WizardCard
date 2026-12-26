@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource/cinzel": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.5",
+    "@supabase/supabase-js": "^2.121.0",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
@@ -54,11 +55,15 @@
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "dir",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },

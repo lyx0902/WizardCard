@@ -17,7 +17,9 @@ import {
 import { calculateRoundDelta, getSortedStandings } from './scoring';
 import {
   AiPersonaId,
+  BLIND_CARD_PLACEHOLDER_ID,
   Card,
+  CardPlayOptions,
   GameAction,
   GameConfig,
   GameLogEntry,
@@ -28,6 +30,7 @@ import {
   Player,
   RoundPlayerResult,
   RoundSummary,
+  SeatSpec,
   SUITS,
   Suit,
   TrickRecord,
@@ -36,14 +39,19 @@ import { buildRoundSchedule } from './variants';
 
 export interface CreateNewGameParams {
   config: GameConfig;
-  humanName: string;
-  humanAvatarPath: string;
-  aiPlayers: Array<{
+  humanName?: string;
+  humanAvatarPath?: string;
+  aiPlayers?: Array<{
     personaId: AiPersonaId;
     name: string;
     avatarPath: string;
     accentColor: string;
   }>;
+  /**
+   * Generalized multi-human + AI seat specification (length must equal config.playerCount).
+   * When omitted, falls back to classic 1-human (seat 0) + aiPlayers (seats 1..N-1).
+   */
+  seats?: SeatSpec[];
   seed?: number;
 }
 
@@ -103,13 +111,7 @@ export function isForesightRoundActive(state: GameState): boolean {
  * picks an initial dealer deterministically from seed, and deals Round 1 immediately.
  */
 export function createNewGame(params: CreateNewGameParams): GameState {
-  const { config, humanName, humanAvatarPath, aiPlayers } = params;
-  const requiredAiCount = config.playerCount - 1;
-  if (aiPlayers.length < requiredAiCount) {
-    throw new Error(
-      `Expected at least ${requiredAiCount} AI players for a ${config.playerCount}-player game, got ${aiPlayers.length}`,
-    );
-  }
+  const { config, humanName, humanAvatarPath, aiPlayers, seats } = params;
 
   const now = Date.now();
   const seed =
@@ -123,40 +125,73 @@ export function createNewGame(params: CreateNewGameParams): GameState {
     customRounds: config.customRounds ? [...config.customRounds] : undefined,
   };
 
-  const humanPlayer: Player = {
-    id: 'human',
-    seatIndex: 0,
-    name: humanName.trim() || '你',
-    isHuman: true,
-    avatarPath: humanAvatarPath,
-    accentColor: '#eab308',
-    hand: [],
-    bid: null,
-    tricksWon: 0,
-    score: 0,
-    streak: 0,
-    totalExactBids: 0,
-    totalBidsMade: 0,
-  };
+  let players: Player[];
+  if (seats && seats.length > 0) {
+    if (seats.length !== normalizedConfig.playerCount) {
+      throw new Error(
+        `Expected exactly ${normalizedConfig.playerCount} seats for a ${normalizedConfig.playerCount}-player game, got ${seats.length}`,
+      );
+    }
+    players = seats.map((seat, idx) => ({
+      id: seat.id,
+      seatIndex: idx,
+      name: seat.name.trim() || `玩家 ${idx + 1}`,
+      isHuman: seat.isHuman,
+      personaId: seat.personaId,
+      avatarPath: seat.avatarPath,
+      accentColor: seat.accentColor,
+      hand: [],
+      bid: null,
+      tricksWon: 0,
+      score: 0,
+      streak: 0,
+      totalExactBids: 0,
+      totalBidsMade: 0,
+    }));
+  } else {
+    const requiredAiCount = normalizedConfig.playerCount - 1;
+    const roster = aiPlayers ?? [];
+    if (roster.length < requiredAiCount) {
+      throw new Error(
+        `Expected at least ${requiredAiCount} AI players for a ${normalizedConfig.playerCount}-player game, got ${roster.length}`,
+      );
+    }
 
-  const seatedAiPlayers: Player[] = aiPlayers.slice(0, requiredAiCount).map((ai, idx) => ({
-    id: `ai-${idx + 1}-${ai.personaId}`,
-    seatIndex: idx + 1,
-    name: ai.name,
-    isHuman: false,
-    personaId: ai.personaId,
-    avatarPath: ai.avatarPath,
-    accentColor: ai.accentColor,
-    hand: [],
-    bid: null,
-    tricksWon: 0,
-    score: 0,
-    streak: 0,
-    totalExactBids: 0,
-    totalBidsMade: 0,
-  }));
+    const humanPlayer: Player = {
+      id: 'human',
+      seatIndex: 0,
+      name: (humanName ?? '').trim() || '你',
+      isHuman: true,
+      avatarPath: humanAvatarPath ?? 'player',
+      accentColor: '#eab308',
+      hand: [],
+      bid: null,
+      tricksWon: 0,
+      score: 0,
+      streak: 0,
+      totalExactBids: 0,
+      totalBidsMade: 0,
+    };
 
-  const players: Player[] = [humanPlayer, ...seatedAiPlayers];
+    const seatedAiPlayers: Player[] = roster.slice(0, requiredAiCount).map((ai, idx) => ({
+      id: `ai-${idx + 1}-${ai.personaId}`,
+      seatIndex: idx + 1,
+      name: ai.name,
+      isHuman: false,
+      personaId: ai.personaId,
+      avatarPath: ai.avatarPath,
+      accentColor: ai.accentColor,
+      hand: [],
+      bid: null,
+      tricksWon: 0,
+      score: 0,
+      streak: 0,
+      totalExactBids: 0,
+      totalBidsMade: 0,
+    }));
+
+    players = [humanPlayer, ...seatedAiPlayers];
+  }
   const roundSchedule = buildRoundSchedule(normalizedConfig);
 
   const initRng = createRng((seed ^ 0x9e3779b9) >>> 0);
@@ -1196,5 +1231,93 @@ export function getVisibleStateForPlayer(state: GameState, viewerId: string): Ga
     pendingJugglerPass,
     pendingCloudAdjust,
     lastAiThought,
+  };
+}
+
+/**
+ * Produces a UI-ready, anti-cheat masked GameState for a remote multiplayer client.
+ * Unlike `getVisibleStateForPlayer` (used by the AI engine), this preserves:
+ * - `handCount` on every player so opponent seats render accurate remaining card counts
+ * - An opaque clickable blind card placeholder for the viewer during BGA Foresight Round 1
+ * - `hiddenBidSubmittedIds` so opponent seats show "已叫" badges without leaking hidden bid values
+ */
+export function getClientVisibleState(
+  state: GameState,
+  viewerId: string,
+  opts?: { hideAiThoughts?: boolean },
+): GameState {
+  const masked = getVisibleStateForPlayer(state, viewerId);
+  const foresight = isForesightRoundActive(state);
+  const hideAiThoughts = opts?.hideAiThoughts ?? true;
+
+  const players: Player[] = masked.players.map((mp, idx) => {
+    const raw = state.players[idx];
+    const trueCount = raw ? raw.hand.length : mp.hand.length;
+    const isViewer = mp.id === viewerId;
+
+    if (foresight && isViewer && trueCount > 0) {
+      return {
+        ...mp,
+        hand: [
+          {
+            id: BLIND_CARD_PLACEHOLDER_ID,
+            kind: 'jester',
+            variant: 'blue',
+          },
+        ],
+        handCount: trueCount,
+      };
+    }
+
+    return {
+      ...mp,
+      handCount: trueCount,
+    };
+  });
+
+  const hiddenBidSubmittedIds = !state.bidsRevealed
+    ? Object.keys(state.bidsSubmitted)
+    : undefined;
+
+  return {
+    ...masked,
+    players,
+    hiddenBidSubmittedIds,
+    lastAiThought: hideAiThoughts ? {} : masked.lastAiThought,
+  };
+}
+
+/**
+ * Resolves a remote client's opaque blind-card play in BGA Foresight Round 1 back to
+ * the player's actual single card on the authoritative host before applying the reducer.
+ */
+export function resolveClientAction(state: GameState, action: GameAction): GameAction {
+  if (
+    action.type !== 'PLAY_CARD' ||
+    action.cardId !== BLIND_CARD_PLACEHOLDER_ID ||
+    !isForesightRoundActive(state)
+  ) {
+    return action;
+  }
+
+  const player = state.players.find((p) => p.id === action.playerId);
+  const actualCard = player?.hand[0];
+  if (!actualCard) {
+    return action;
+  }
+
+  let resolvedOptions: CardPlayOptions | undefined = action.options;
+  if (cardRequiresPlayOption(actualCard) && !resolvedOptions) {
+    if (actualCard.kind === 'special' && actualCard.special === 'shapeshifter') {
+      resolvedOptions = { shapeshifterAs: 'wizard' };
+    } else {
+      resolvedOptions = { declaredSuit: state.trumpSuit ?? 'blue' };
+    }
+  }
+
+  return {
+    ...action,
+    cardId: actualCard.id,
+    options: resolvedOptions,
   };
 }

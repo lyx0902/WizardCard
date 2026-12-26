@@ -7,12 +7,14 @@ import {
   BookOpen,
   BrainCircuit,
   Check,
+  Copy,
   Crown,
   Flame,
   Gauge,
   Layers,
   LayoutGrid,
   Lock,
+  MessageCircle,
   Palette,
   PanelRightClose,
   PanelRightOpen,
@@ -20,6 +22,7 @@ import {
   Sun,
   Volume2,
   VolumeX,
+  Wifi,
 } from 'lucide-react';
 import { isForesightRoundActive } from '../engine/gameReducer';
 import {
@@ -37,6 +40,12 @@ import type {
   Player,
   UiTheme,
 } from '../engine/types';
+import {
+  copyTextToClipboard,
+  QUICK_CHAT_PRESETS,
+  type RoomConnectionStatus,
+  type RoomSeat,
+} from '../multiplayer';
 import { BiddingOverlay } from './BiddingOverlay';
 import { CharacterAvatar } from './CharacterAvatar';
 import { PlayerHand } from './PlayerHand';
@@ -45,6 +54,17 @@ import { SidePanel, type SidePanelTab } from './SidePanel';
 import { SpecialCrest } from './SuitCrest';
 import { TrickArea } from './TrickArea';
 
+export interface OnlineTableContext {
+  roomCode: string;
+  inviteUrl: string;
+  connectionStatus: RoomConnectionStatus;
+  isHost: boolean;
+  seats: readonly RoomSeat[];
+  onToggleAiTakeover: (playerId: string) => void;
+  onSendQuickChat: (text: string) => void;
+  onOpenRoomModal: () => void;
+}
+
 export interface GameTableProps {
   state: GameState;
   humanId?: string;
@@ -52,6 +72,7 @@ export interface GameTableProps {
   personaLabels?: Partial<Record<AiPersonaId, string>>;
   selectedCardId?: string | null;
   soundEnabled: boolean;
+  onlineContext?: OnlineTableContext | null;
   onCardClick: (card: Card) => void;
   onSubmitBid: (bid: number) => void;
   onCardHover?: () => void;
@@ -150,6 +171,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   personaLabels,
   selectedCardId = null,
   soundEnabled,
+  onlineContext = null,
   onCardClick,
   onSubmitBid,
   onCardHover,
@@ -164,6 +186,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   onToggleSound,
   children,
 }) => {
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const [copiedRoomInvite, setCopiedRoomInvite] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1280 : false,
   );
@@ -509,12 +533,35 @@ export const GameTable: React.FC<GameTableProps> = ({
           <button
             type="button"
             onClick={handleBackClick}
-            title="返回游戏大厅"
+            title={onlineContext ? '退出联机房间并返回大厅' : '返回游戏大厅'}
             className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-1 text-[11px] font-medium text-[#e4d5b5] transition-colors hover:border-[#e2be76] hover:bg-[#2a1c12] hover:text-[#fff3d1] shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>大厅</span>
+            <span>{onlineContext ? '退房' : '大厅'}</span>
           </button>
+
+          {onlineContext && (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await copyTextToClipboard(onlineContext.inviteUrl);
+                if (ok) {
+                  setCopiedRoomInvite(true);
+                  window.setTimeout(() => setCopiedRoomInvite(false), 1800);
+                }
+              }}
+              title="点击复制好友邀请链接（支持断线重连）"
+              className="inline-flex items-center gap-1 rounded-md border border-emerald-400/55 bg-emerald-950/75 px-2 py-1 text-[11px] font-bold text-emerald-100 transition-colors hover:border-emerald-300 shrink-0"
+            >
+              <Wifi className="h-3 w-3 shrink-0" />
+              <span className="font-mono-num">{onlineContext.roomCode}</span>
+              {copiedRoomInvite ? (
+                <Check className="h-3 w-3 text-emerald-300" />
+              ) : (
+                <Copy className="h-3 w-3 opacity-80" />
+              )}
+            </button>
+          )}
 
           <div className="hidden lg:flex items-center gap-1 overflow-hidden">
             {variantBadges.slice(0, 3).map((badge) => (
@@ -629,19 +676,60 @@ export const GameTable: React.FC<GameTableProps> = ({
             <span>{AI_SPEED_LABEL[state.config.aiSpeed]}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleAiThoughts}
-            title="切换 AI 决策思考透视"
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-              state.config.showAiThoughts
-                ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
-                : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#cbbba0] hover:border-[#e2be76] hover:bg-[#291d14]'
-            }`}
-          >
-            <BrainCircuit className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">AI透视</span>
-          </button>
+          {onlineContext ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setChatMenuOpen((v) => !v)}
+                title="发送快捷牌桌气泡给好友"
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                  chatMenuOpen
+                    ? 'border-[#e2be76]/80 bg-[#2b2011] text-[#fff4d4]'
+                    : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8] hover:border-[#e2be76] hover:bg-[#291d14]'
+                }`}
+              >
+                <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                <span className="hidden sm:inline">气泡</span>
+              </button>
+
+              {chatMenuOpen && (
+                <div className="absolute right-0 top-full mt-1.5 z-50 w-44 rounded-xl walnut-surface brass-frame p-1.5 shadow-2xl">
+                  <div className="px-2 py-1 text-[10px] font-semibold text-[#b9a682]">
+                    发送牌桌互动气泡
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {QUICK_CHAT_PRESETS.map((phrase) => (
+                      <button
+                        key={phrase}
+                        type="button"
+                        onClick={() => {
+                          onlineContext.onSendQuickChat(phrase);
+                          setChatMenuOpen(false);
+                        }}
+                        className="rounded-lg border border-[#c99c4a]/25 bg-[#142922]/90 px-2.5 py-1.5 text-left text-xs font-medium text-[#f5ecd7] transition-colors hover:border-[#f5dfab] hover:bg-[#1e3d33]"
+                      >
+                        {phrase}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleAiThoughts}
+              title="切换 AI 决策思考透视"
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                state.config.showAiThoughts
+                  ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
+                  : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#cbbba0] hover:border-[#e2be76] hover:bg-[#291d14]'
+              }`}
+            >
+              <BrainCircuit className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">AI透视</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -689,6 +777,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           <div className="flex-1 relative min-h-0">
             <TrickArea
               state={state}
+              localPlayerId={humanId}
               seatPositions={seatPositions}
               onToggleLastTrick={handleToggleLastTrick}
             />
@@ -702,12 +791,25 @@ export const GameTable: React.FC<GameTableProps> = ({
                   activePlayerId === player.id ||
                   (state.phase === 'bidding' &&
                     state.config.biddingVisibility !== 'open' &&
-                    !(player.id in state.bidsSubmitted));
+                    !(player.id in state.bidsSubmitted) &&
+                    !state.hiddenBidSubmittedIds?.includes(player.id));
                 const isWinner = trickWinnerId === player.id;
                 const personaLabel = player.personaId
                   ? personaLabels?.[player.personaId] ??
                     DEFAULT_PERSONA_LABELS[player.personaId]
                   : undefined;
+                const onlineSeat = onlineContext?.seats.find((s) => s.playerId === player.id);
+                const onlineSeatInfo =
+                  onlineContext && onlineSeat && player.isHuman
+                    ? {
+                        isHost: onlineSeat.isHost,
+                        connected: onlineSeat.connected,
+                        aiTakeover: onlineSeat.aiTakeover,
+                        canToggleTakeover: onlineContext.isHost && !onlineSeat.isHost,
+                        onToggleTakeover: () =>
+                          onlineContext.onToggleAiTakeover(player.id),
+                      }
+                    : undefined;
 
                 // Smart positioning prevents edge clipping on 1024px even when Foresight card is shown
                 const isTopRow = slot.yPct < 22;
@@ -753,7 +855,8 @@ export const GameTable: React.FC<GameTableProps> = ({
                       isDealer={isDealer}
                       isTrickWinner={isWinner}
                       showVisibleForesightCard={foresightActive}
-                      showAiThought={state.config.showAiThoughts}
+                      showAiThought={!onlineContext && state.config.showAiThoughts}
+                      onlineSeatInfo={onlineSeatInfo}
                       onHoverPlaySound={onCardHover}
                       compact={compactSeats}
                       seatAlign={slot.align}
@@ -915,11 +1018,14 @@ export const GameTable: React.FC<GameTableProps> = ({
               id="confirm-lobby-title"
               className="font-display text-base font-bold text-[#f5dfab]"
             >
-              返回游戏大厅？
+              {onlineContext ? '退出联机房间？' : '返回游戏大厅？'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#d7c8a8]">
-              当前对局正在进行中（第 {state.roundIndex + 1}/
-              {state.roundSchedule.length} 轮），返回大厅将放弃本局进度。
+              {onlineContext
+                ? onlineContext.isHost
+                  ? `你是当前房主（房间 ${onlineContext.roomCode}），退出将解散本局联机房间。`
+                  : `当前对局正在进行中，退出后房主可开启 AI 临时托管，你随时可用房间码 ${onlineContext.roomCode} 重连回座。`
+                : `当前对局正在进行中（第 ${state.roundIndex + 1}/${state.roundSchedule.length} 轮），返回大厅将保留自动存档。`}
             </p>
             <div className="mt-4 flex items-center justify-end gap-2">
               <button

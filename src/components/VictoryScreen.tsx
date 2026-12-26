@@ -25,9 +25,13 @@ import { ScoreProgressionChart } from './TruthPadModal';
 
 export interface VictoryScreenProps {
   state: GameState;
+  localPlayerId?: string;
   uiTheme?: UiTheme;
+  isOnlineMode?: boolean;
+  isOnlineHost?: boolean;
   newlyUnlockedAchievementIds: string[];
   onPlayAgain: () => void;
+  onReturnOnlineRoom?: () => void;
   onReturnLobby: () => void;
   onOpenTruthPad: () => void;
 }
@@ -77,12 +81,18 @@ function getAvatarKey(player: Player) {
 
 export const VictoryScreen: React.FC<VictoryScreenProps> = ({
   state,
+  localPlayerId,
   uiTheme = 'emerald',
+  isOnlineMode = false,
+  isOnlineHost = false,
   newlyUnlockedAchievementIds,
   onPlayAgain,
+  onReturnOnlineRoom,
   onReturnLobby,
   onOpenTruthPad,
 }) => {
+  const isLocalPlayer = (player: Player) =>
+    localPlayerId ? player.id === localPlayerId : player.isHuman;
   const standings = useMemo(
     () => getSortedStandings(state.players),
     [state.players]
@@ -106,7 +116,10 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
   const champion = standings[0];
   const topScore = champion?.score ?? 0;
   const coChampions = standings.filter((p) => p.score === topScore);
-  const human = state.players.find((p) => p.isHuman) ?? standings[0];
+  const human =
+    (localPlayerId ? state.players.find((p) => p.id === localPlayerId) : undefined) ??
+    state.players.find((p) => p.isHuman) ??
+    standings[0];
   const humanRank =
     1 + state.players.filter((p) => p.score > (human?.score ?? 0)).length;
   const humanWon = human ? human.score === topScore : false;
@@ -318,7 +331,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
                                 <span className="truncate font-semibold text-[#faf3e2]">
                                   {player.name}
                                 </span>
-                                {player.isHuman && (
+                                {isLocalPlayer(player) && (
                                   <span className="rounded bg-[#c99c4a] px-1.5 py-0.5 text-[10px] font-bold text-[#1a1109]">
                                     你
                                   </span>
@@ -360,6 +373,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
             <ScoreProgressionChart
               players={state.players}
               roundHistory={state.roundHistory}
+              localPlayerId={localPlayerId}
               theme={uiTheme === 'azure' ? 'parchment' : 'dark'}
             />
           </section>
@@ -367,19 +381,36 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
 
         {/* Bottom Action Controls */}
         <footer className="flex flex-wrap items-center justify-center gap-3 pb-2 pt-1">
-          <button
-            type="button"
-            data-primary-cta="true"
-            onClick={onPlayAgain}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#fff0be] px-6 py-3 font-display text-sm font-bold text-[#1a1109] shadow-[0_8px_22px_rgba(0,0,0,0.5)] transition-transform hover:brightness-105 active:scale-[0.98]"
-            style={{
-              background:
-                'linear-gradient(180deg, #f5dfab 0%, #d8ab54 55%, #b5842e 100%)',
-            }}
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span>原班人马再来一局</span>
-          </button>
+          {!isOnlineMode || isOnlineHost ? (
+            <button
+              type="button"
+              data-primary-cta="true"
+              onClick={onPlayAgain}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#fff0be] px-6 py-3 font-display text-sm font-bold text-[#1a1109] shadow-[0_8px_22px_rgba(0,0,0,0.5)] transition-transform hover:brightness-105 active:scale-[0.98]"
+              style={{
+                background:
+                  'linear-gradient(180deg, #f5dfab 0%, #d8ab54 55%, #b5842e 100%)',
+              }}
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>{isOnlineMode ? '房主开启下一局' : '原班人马再来一局'}</span>
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/50 bg-[#1a110b] px-5 py-3 text-sm font-semibold text-[#f5dfab]">
+              <span>等待房主开启下一局或返回房间…</span>
+            </div>
+          )}
+
+          {isOnlineMode && isOnlineHost && onReturnOnlineRoom && (
+            <button
+              type="button"
+              onClick={onReturnOnlineRoom}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/65 bg-[#281a11] px-5 py-3 text-sm font-semibold text-[#f5dfab] shadow-md transition-colors hover:bg-[#382518]"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>回到联机房间调规则</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -396,7 +427,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
             className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/45 bg-[#112c24] px-5 py-3 text-sm font-semibold text-[#e6dfd1] shadow-md transition-colors hover:border-[#e2be76]/75 hover:bg-[#193d32]"
           >
             <Home className="h-4 w-4" />
-            <span>返回牌桌大厅</span>
+            <span>{isOnlineMode ? '离开房间回大厅' : '返回牌桌大厅'}</span>
           </button>
         </footer>
       </div>

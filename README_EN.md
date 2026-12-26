@@ -1,9 +1,9 @@
 <div align="center">
   <img src="public/assets/app-icon.png" width="76" height="76" alt="WizardCard Logo" />
   <h1>WizardCard · 巫师牌</h1>
-  <p><strong>Complete Offline Windows Desktop Edition of the Wizard Trick-Taking Card Game (BGA + AMIGO Official + 25th Anniversary)</strong></p>
-  <p>60 Authentic Original AMIGO Cards, 7 Anniversary Special Cards, 6 Strategic AI Personas (ISMCTS), Instant Azure Minimalist / Emerald Classic Theme Switch, 68-Card Collector Gallery, Truth Pad Ledger, Procedural Tabletop Audio &amp; Single-File Portable .exe</p>
-  <p>v1.0.0 | <a href="LICENSE">MIT License</a> | Electron Desktop App | Windows x64 | 100% Offline</p>
+  <p><strong>Complete Desktop &amp; Online Multiplayer Edition of the Wizard Trick-Taking Card Game (BGA + AMIGO + 25th Anniversary)</strong></p>
+  <p>60 Authentic Original AMIGO Cards, 7 Anniversary Special Cards, 6 Strategic AI Personas (ISMCTS), GitHub Pages Web Play &amp; Zero-Server Supabase Realtime Multiplayer, Dual UI Themes, 68-Card Collector Gallery &amp; Portable .exe</p>
+  <p>v1.0.0 | <a href="LICENSE">MIT License</a> | Electron Desktop &amp; GitHub Pages Web | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
   <p><a href="README.md">简体中文</a> | <strong>English</strong></p>
   <p>
     <a href="#interface-preview">Interface Preview</a> |
@@ -97,6 +97,7 @@
   - Zero-flicker top-bar toggle between **Azure Minimalist** (light blue &amp; white) and **Emerald Classic** (dark emerald baize, walnut &amp; antique brass).
   - Ships with all **61 enhanced `218×360` original 1996 AMIGO cards &amp; card back**, plus **Illustrated** and **BGA Classic** high-contrast card styles.
   - Dedicated **Card Gallery** modal showcasing all 68 cards with category filtering and a 1:1 high-res zoom lightbox.
+- **Zero-Server Online Multiplayer (GitHub Pages Web × Desktop `.exe` Cross-Play)**: Built on **Supabase Realtime (Broadcast + Presence)** with zero backend server or cloud IP required. Create 3–6 player friend rooms with instant AI backfill, share a 6-character code or GitHub Pages invite link, protect every player's hand with **WebCrypto ECDH P-256 + AES-GCM end-to-end encryption**, and rely on reconnect tokens, host-toggled **temporary AI takeover**, round-ready sync, quick chat bubbles, plus a zero-config local multi-tab loopback mode.
 - **Tactile Tabletop Polish & Offline Persistence**: Real-time BGA overbid/underbid balance pill, Last Trick viewer, scrollable action feed, Truth Pad ledger & score chart, 12 unlockable achievements, zero-dependency **Web Audio API procedural sound effects** (16 Foley & arcane cues), and atomic JSON auto-save resume.
 
 ---
@@ -132,13 +133,18 @@ Measured with Vitest across unit tests, a 120-game multi-variant stress suite, a
 
 ## Quick Start & Development
 
-### Option 1: Portable Single-File Executable (Recommended)
+### Option 1: Play Instantly in Browser (GitHub Pages + Online Friend Rooms)
 
-No Node.js or runtime dependencies needed. Download **`WizardCard.exe`** (~78 MB) from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) and double-click to launch directly (takes ~1–2s to unpack on launch).
+Open the static web build at **https://lyx0902.github.io/WizardCard/**—zero downloads needed for solo play or joining friends' rooms.
 
-### Option 2: Instant-Launch Unpacked Build
+- **Enable Zero-Backend Cross-Network Rooms (3 Steps, No Server / No Cloud IP)**:
+  1. Create a free [Supabase](https://supabase.com) project (no database tables needed—only Realtime Broadcast + Presence).
+  2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Secrets and variables → Actions → Variables** (or enter them directly in the in-app **Multiplayer → Configure Supabase** panel).
+  3. Run the `Deploy Web Edition to GitHub Pages` workflow. Friends who open your copied invite link from desktop `.exe` or web join your table immediately.
 
-Download **`WizardCard-v1.0.0-win-x64-unpacked.zip`** from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest), extract it, and double-click **`WizardCard.exe`** for instant startup without portable extraction overhead.
+### Option 2: Windows Portable & Unpacked Desktop Executables
+
+Download **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.0.0-win-x64-unpacked.zip`** (instant-launch) from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest)—runs 100% offline solo and cross-plays seamlessly with GitHub Pages web friends.
 
 ### Option 3: Build, Test &amp; Package from Source
 

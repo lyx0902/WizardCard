@@ -54,16 +54,20 @@ const SUIT_BUTTON_STYLES: Record<
 
 export interface TrumpChoiceModalProps {
   state: GameState;
+  localPlayerId?: string;
   onChooseTrump: (suit: Suit | null) => void;
 }
 
 export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
   state,
+  localPlayerId,
   onChooseTrump,
 }) => {
   const isWerewolf = state.phase === 'werewolf_trump';
   const allowNoTrump = canChooseNoTrump(state);
-  const human = state.players.find((p) => p.isHuman);
+  const human =
+    (localPlayerId ? state.players.find((p) => p.id === localPlayerId) : undefined) ??
+    state.players.find((p) => p.isHuman);
   const blindSelf = isForesightRoundActive(state);
   const cardStyle = state.config.cardStyle;
 
@@ -495,11 +499,13 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
 
 export interface CloudAdjustModalProps {
   state: GameState;
+  localPlayerId?: string;
   onAdjustBid: (delta: 1 | -1) => void;
 }
 
 export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
   state,
+  localPlayerId,
   onAdjustBid,
 }) => {
   const pending = state.pendingCloudAdjust;
@@ -507,6 +513,7 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
 
   const human =
     state.players.find((p) => p.id === pending.winnerId) ??
+    (localPlayerId ? state.players.find((p) => p.id === localPlayerId) : undefined) ??
     state.players.find((p) => p.isHuman);
   if (!human) return null;
 

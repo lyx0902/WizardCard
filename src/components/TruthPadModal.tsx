@@ -20,10 +20,21 @@ import { getSortedStandings } from '../engine/scoring';
 import { CharacterAvatar } from './CharacterAvatar';
 import { NoTrumpCrest, SuitCrest } from './SuitCrest';
 
+export interface OnlineRoundSyncInfo {
+  readyIds: string[];
+  totalActiveHumans: number;
+  isLocalReady: boolean;
+  nextRoundAutoAt: number | null;
+  isHost: boolean;
+  onForceNextRound?: () => void;
+}
+
 export interface TruthPadModalProps {
   state: GameState;
+  localPlayerId?: string;
   isOpen: boolean;
   isRoundEndGate?: boolean;
+  onlineRoundSync?: OnlineRoundSyncInfo | null;
   onClose: () => void;
   onNextRound?: () => void;
 }
@@ -31,6 +42,7 @@ export interface TruthPadModalProps {
 export interface ScoreProgressionChartProps {
   players: readonly Player[];
   roundHistory: readonly RoundSummary[];
+  localPlayerId?: string;
   theme?: 'parchment' | 'dark';
   compact?: boolean;
 }
@@ -81,9 +93,12 @@ function computeNiceTicks(minVal: number, maxVal: number): {
 export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
   players,
   roundHistory,
+  localPlayerId,
   theme = 'parchment',
   compact = false,
 }) => {
+  const isLocalPlayer = (player: Player) =>
+    localPlayerId ? player.id === localPlayerId : player.isHuman;
   const [hoveredRoundIdx, setHoveredRoundIdx] = useState<number | null>(null);
 
   const isParchment = theme === 'parchment';
@@ -189,7 +204,7 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
                 />
                 <span className="max-w-[92px] truncate font-semibold">
                   {player.name}
-                  {player.isHuman ? ' (你)' : ''}
+                  {isLocalPlayer(player) ? ' (你)' : ''}
                 </span>
                 <span
                   className={`font-mono-num font-bold ${
@@ -321,14 +336,14 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
             0 分线
           </text>
 
-          {/* Player lines (human drawn last so it stays crisp on top) */}
+          {/* Player lines (local player drawn last so it stays crisp on top) */}
           {[...series]
-            .sort((a, b) => Number(a.player.isHuman) - Number(b.player.isHuman))
+            .sort((a, b) => Number(isLocalPlayer(a.player)) - Number(isLocalPlayer(b.player)))
             .map(({ player, values }) => {
               const points = values
                 .map((val, idx) => `${xFor(idx).toFixed(1)},${yFor(val).toFixed(1)}`)
                 .join(' ');
-              const isHuman = player.isHuman;
+              const isHuman = isLocalPlayer(player);
               return (
                 <g key={player.id}>
                   {isHuman && (
@@ -391,12 +406,32 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
 
 export const TruthPadModal: React.FC<TruthPadModalProps> = ({
   state,
+  localPlayerId,
   isOpen,
   isRoundEndGate = false,
+  onlineRoundSync = null,
   onClose,
   onNextRound,
 }) => {
   const [viewMode, setViewMode] = useState<'table' | 'chart' | 'split'>('table');
+  const [countdownSec, setCountdownSec] = useState<number | null>(null);
+
+  const isLocalPlayer = (player: Player) =>
+    localPlayerId ? player.id === localPlayerId : player.isHuman;
+
+  useEffect(() => {
+    if (!isOpen || !isRoundEndGate || !onlineRoundSync?.nextRoundAutoAt) {
+      setCountdownSec(null);
+      return;
+    }
+    const update = () => {
+      const rem = Math.max(0, Math.ceil((onlineRoundSync.nextRoundAutoAt! - Date.now()) / 1000));
+      setCountdownSec(rem);
+    };
+    update();
+    const timer = window.setInterval(update, 500);
+    return () => window.clearInterval(timer);
+  }, [isOpen, isRoundEndGate, onlineRoundSync?.nextRoundAutoAt]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -596,7 +631,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                             <span className="truncate text-sm font-bold text-[#2a1d14]">
                               {player.name}
                             </span>
-                            {player.isHuman && (
+                            {isLocalPlayer(player) && (
                               <span className="rounded bg-[#2a1d14] px-1 py-0.5 text-[10px] font-bold text-[#f5dfab]">
                                 你
                               </span>
@@ -669,7 +704,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                           <th
                             key={player.id}
                             className={`border-l border-[#c8ae7d]/60 px-2.5 py-2 text-center ${
-                              player.isHuman ? 'bg-[#e8d2a2]/65' : ''
+                              isLocalPlayer(player) ? 'bg-[#e8d2a2]/65' : ''
                             }`}
                           >
                             <div className="flex flex-col items-center gap-0.5">
@@ -748,7 +783,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                 <td
                                   key={player.id}
                                   className={`border-l border-[#d5be93]/60 px-2 py-1.5 text-center ${
-                                    player.isHuman ? 'bg-[#f3e3bd]/35' : ''
+                                    isLocalPlayer(player) ? 'bg-[#f3e3bd]/35' : ''
                                   }`}
                                 >
                                   <div className="flex items-center justify-center gap-1.5">
@@ -801,7 +836,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                           </td>
                           {state.players.map((player) => {
                             const canShowBid =
-                              state.bidsRevealed || player.isHuman;
+                              state.bidsRevealed || isLocalPlayer(player);
                             const bidLabel =
                               player.bid === null
                                 ? '?'
@@ -858,7 +893,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                             <td
                               key={player.id}
                               className={`border-l border-[#c8ae7d]/80 px-2.5 py-2 text-center ${
-                                player.isHuman ? 'bg-[#e1c68b]/75' : ''
+                                isLocalPlayer(player) ? 'bg-[#e1c68b]/75' : ''
                               }`}
                             >
                               <div className="flex flex-col items-center">
@@ -905,6 +940,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                   <ScoreProgressionChart
                     players={state.players}
                     roundHistory={state.roundHistory}
+                    localPlayerId={localPlayerId}
                     theme="parchment"
                     compact={viewMode === 'split'}
                   />
@@ -942,28 +978,65 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                 )}
               </div>
 
-              <button
-                type="button"
-                data-primary-cta="true"
-                onClick={onNextRound}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#fff0be] px-6 py-2.5 font-display text-sm font-bold text-[#1c1208] shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-transform hover:brightness-105 active:scale-[0.98]"
-                style={{
-                  background:
-                    'linear-gradient(180deg, #f5dfab 0%, #d8ab54 55%, #b5842e 100%)',
-                }}
-              >
-                {isFinalRoundDone ? (
-                  <>
-                    <Trophy className="h-4 w-4" />
-                    <span>揭晓最终冠军</span>
-                  </>
-                ) : (
-                  <>
-                    <span>开始第 {state.roundIndex + 2} 轮</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </>
+              <div className="flex flex-wrap items-center gap-2">
+                {onlineRoundSync && (
+                  <span className="rounded-lg border border-[#c99c4a]/45 bg-[#122620]/90 px-2.5 py-1 font-mono-num text-xs font-semibold text-[#f5dfab]">
+                    已就绪 {onlineRoundSync.readyIds.length}/{onlineRoundSync.totalActiveHumans}
+                    {countdownSec !== null ? ` · ${countdownSec}s 后自动继续` : ''}
+                  </span>
                 )}
-              </button>
+
+                {onlineRoundSync?.isHost && onlineRoundSync.onForceNextRound && (
+                  <button
+                    type="button"
+                    onClick={onlineRoundSync.onForceNextRound}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#c99c4a]/65 bg-[#2a1b12] px-4 py-2.5 text-xs font-bold text-[#f5dfab] transition-colors hover:bg-[#3a2619]"
+                  >
+                    <span>房主立即继续</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  data-primary-cta="true"
+                  disabled={Boolean(onlineRoundSync?.isLocalReady)}
+                  onClick={onNextRound}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-6 py-2.5 font-display text-sm font-bold shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-transform ${
+                    onlineRoundSync?.isLocalReady
+                      ? 'cursor-default border-emerald-400/70 bg-emerald-950/90 text-emerald-100'
+                      : 'border-[#fff0be] text-[#1c1208] hover:brightness-105 active:scale-[0.98]'
+                  }`}
+                  style={
+                    onlineRoundSync?.isLocalReady
+                      ? undefined
+                      : {
+                          background:
+                            'linear-gradient(180deg, #f5dfab 0%, #d8ab54 55%, #b5842e 100%)',
+                        }
+                  }
+                >
+                  {onlineRoundSync?.isLocalReady ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                      <span>已就绪 · 等待其他好友</span>
+                    </>
+                  ) : isFinalRoundDone ? (
+                    <>
+                      <Trophy className="h-4 w-4" />
+                      <span>{onlineRoundSync ? '准备揭晓最终冠军' : '揭晓最终冠军'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {onlineRoundSync
+                          ? `准备开始第 ${state.roundIndex + 2} 轮`
+                          : `开始第 ${state.roundIndex + 2} 轮`}
+                      </span>
+                      <ChevronRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+              </div>
             </>
           ) : (
             <>

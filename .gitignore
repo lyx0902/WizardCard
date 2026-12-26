@@ -11,6 +11,11 @@ WizardCard.exe
 *.dmg
 *.AppImage
 
+# Local environment overrides (keep .env.example committed)
+.env
+.env.local
+.env.*.local
+
 # Local QA / temporary / cache
 .qa-tmp/
 coverage/

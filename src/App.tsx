@@ -6,10 +6,11 @@ import {
   TrumpChoiceModal,
 } from './components/ActionModals';
 import { CardGalleryModal } from './components/CardGalleryModal';
-import { GameTable } from './components/GameTable';
+import { GameTable, type OnlineTableContext } from './components/GameTable';
 import { LobbyScreen } from './components/LobbyScreen';
+import { MultiplayerLobbyModal } from './components/MultiplayerLobbyModal';
 import { RulesCodexModal } from './components/RulesCodexModal';
-import { TruthPadModal } from './components/TruthPadModal';
+import { TruthPadModal, type OnlineRoundSyncInfo } from './components/TruthPadModal';
 import { VictoryScreen } from './components/VictoryScreen';
 import { useWizardGame } from './hooks/useWizardGame';
 
@@ -25,14 +26,23 @@ export const App: React.FC = () => {
     personaLabels,
     gameState,
     humanPlayer,
+    localPlayerId,
+    isOnlineMode,
+    onlineRoom,
+    onlineInviteUrl,
+    realtimeConfig,
+    pendingInviteCode,
+    pendingInviteTransport,
     pendingSpecialCard,
     isTruthPadOpen,
     isCardGalleryOpen,
     isRulesCodexOpen,
+    isMultiplayerModalOpen,
     newlyUnlockedAchievements,
     setIsTruthPadOpen,
     setIsCardGalleryOpen,
     setIsRulesCodexOpen,
+    setIsMultiplayerModalOpen,
     handleUpdatePlayerName,
     handleChangeConfig,
     handleChangeSelectedPersonas,
@@ -54,6 +64,19 @@ export const App: React.FC = () => {
     handleCancelSpecialPlay,
     handleAdjustCloudBid,
     handleNextRound,
+    handleSaveRealtimeConfig,
+    handleCreateOnlineRoom,
+    handleJoinOnlineRoom,
+    handleLeaveOnlineRoom,
+    handleOnlineUpdateRoomConfig,
+    handleOnlineSetSeatMode,
+    handleOnlineCycleSeatAi,
+    handleOnlineKickSeat,
+    handleOnlineSetGuestReady,
+    handleOnlineStartMatch,
+    handleOnlineReturnToWaitingRoom,
+    handleOnlineToggleAiTakeover,
+    handleOnlineQuickChat,
   } = useWizardGame();
 
   // Global Escape handler for non-gating modals
@@ -65,6 +88,8 @@ export const App: React.FC = () => {
       }
       if (isRulesCodexOpen) {
         setIsRulesCodexOpen(false);
+      } else if (isMultiplayerModalOpen && !onlineRoom.active) {
+        setIsMultiplayerModalOpen(false);
       } else if (pendingSpecialCard) {
         handleCancelSpecialPlay();
       } else if (isTruthPadOpen && gameState?.phase !== 'round_summary') {
@@ -76,11 +101,14 @@ export const App: React.FC = () => {
   }, [
     isCardGalleryOpen,
     isRulesCodexOpen,
+    isMultiplayerModalOpen,
+    onlineRoom.active,
     pendingSpecialCard,
     isTruthPadOpen,
     gameState?.phase,
     handleCancelSpecialPlay,
     setIsRulesCodexOpen,
+    setIsMultiplayerModalOpen,
     setIsTruthPadOpen,
   ]);
 
@@ -110,6 +138,37 @@ export const App: React.FC = () => {
     screen === 'table' && gameState && gameState.phase === 'game_over',
   );
 
+  const onlineTableContext: OnlineTableContext | null =
+    isOnlineMode && onlineRoom.roomCode && onlineRoom.snapshot
+      ? {
+          roomCode: onlineRoom.roomCode,
+          inviteUrl: onlineInviteUrl,
+          connectionStatus: onlineRoom.connectionStatus,
+          isHost: onlineRoom.role === 'host',
+          seats: onlineRoom.snapshot.seats,
+          onToggleAiTakeover: handleOnlineToggleAiTakeover,
+          onSendQuickChat: handleOnlineQuickChat,
+          onOpenRoomModal: () => setIsMultiplayerModalOpen(true),
+        }
+      : null;
+
+  const onlineRoundSync: OnlineRoundSyncInfo | null =
+    isOnlineMode && onlineRoom.snapshot && localPlayerId
+      ? {
+          readyIds: onlineRoom.snapshot.roundReadyPlayerIds,
+          totalActiveHumans: Math.max(
+            1,
+            onlineRoom.snapshot.seats.filter(
+              (s) => s.kind === 'human' && s.connected && !s.aiTakeover,
+            ).length,
+          ),
+          isLocalReady: onlineRoom.snapshot.roundReadyPlayerIds.includes(localPlayerId),
+          nextRoundAutoAt: onlineRoom.snapshot.nextRoundAutoAt,
+          isHost: onlineRoom.role === 'host',
+          onForceNextRound: () => handleNextRound(true),
+        }
+      : null;
+
   return (
     <div
       data-ui-theme={uiTheme}
@@ -123,6 +182,7 @@ export const App: React.FC = () => {
           config={config}
           selectedPersonas={selectedPersonas}
           uiTheme={uiTheme}
+          onlineRoomCode={onlineRoom.active ? onlineRoom.roomCode : null}
           onChangeUiTheme={handleSetUiTheme}
           onUpdatePlayerName={handleUpdatePlayerName}
           onChangeConfig={handleChangeConfig}
@@ -130,6 +190,10 @@ export const App: React.FC = () => {
           onStartGame={handleStartGame}
           onResumeGame={handleResumeGame}
           onDiscardSavedGame={handleDiscardSavedGame}
+          onOpenMultiplayer={() => {
+            soundEngine.playClick();
+            setIsMultiplayerModalOpen(true);
+          }}
           onOpenCardGallery={() => {
             soundEngine.playClick();
             setIsCardGalleryOpen(true);
@@ -144,9 +208,13 @@ export const App: React.FC = () => {
       ) : showVictory ? (
         <VictoryScreen
           state={gameState}
+          localPlayerId={localPlayerId ?? undefined}
           uiTheme={uiTheme}
+          isOnlineMode={isOnlineMode}
+          isOnlineHost={onlineRoom.role === 'host'}
           newlyUnlockedAchievementIds={newlyUnlockedAchievements}
-          onPlayAgain={handleStartGame}
+          onPlayAgain={isOnlineMode ? handleOnlineStartMatch : handleStartGame}
+          onReturnOnlineRoom={isOnlineMode ? handleOnlineReturnToWaitingRoom : undefined}
           onReturnLobby={handleBackToLobby}
           onOpenTruthPad={() => {
             soundEngine.playClick();
@@ -161,6 +229,7 @@ export const App: React.FC = () => {
           personaLabels={personaLabels}
           selectedCardId={pendingSpecialCard?.id ?? null}
           soundEnabled={profile.soundEnabled}
+          onlineContext={onlineTableContext}
           onCardClick={handleCardClick}
           onSubmitBid={handleSubmitBid}
           onCardHover={() => soundEngine.playCardHover()}
@@ -186,6 +255,7 @@ export const App: React.FC = () => {
           {showHumanTrumpModal && (
             <TrumpChoiceModal
               state={gameState}
+              localPlayerId={localPlayerId ?? undefined}
               onChooseTrump={handleChooseTrump}
             />
           )}
@@ -204,6 +274,7 @@ export const App: React.FC = () => {
           {showHumanCloudModal && (
             <CloudAdjustModal
               state={gameState}
+              localPlayerId={localPlayerId ?? undefined}
               onAdjustBid={handleAdjustCloudBid}
             />
           )}
@@ -214,17 +285,45 @@ export const App: React.FC = () => {
       {gameState && (
         <TruthPadModal
           state={gameState}
+          localPlayerId={localPlayerId ?? undefined}
           isOpen={isTruthPadOpen || showRoundEndTruthPad}
           isRoundEndGate={showRoundEndTruthPad}
+          onlineRoundSync={onlineRoundSync}
           onClose={() => {
             if (!showRoundEndTruthPad) {
               soundEngine.playClick();
               setIsTruthPadOpen(false);
             }
           }}
-          onNextRound={handleNextRound}
+          onNextRound={() => handleNextRound(false)}
         />
       )}
+
+      {/* Online Multiplayer Room Salon & Supabase Channel Modal */}
+      <MultiplayerLobbyModal
+        isOpen={isMultiplayerModalOpen}
+        playerName={profile.playerName}
+        config={config}
+        onlineRoom={onlineRoom}
+        realtimeConfig={realtimeConfig}
+        initialInviteCode={pendingInviteCode}
+        initialTransportHint={pendingInviteTransport}
+        onClose={() => {
+          soundEngine.playClick();
+          setIsMultiplayerModalOpen(false);
+        }}
+        onUpdatePlayerName={handleUpdatePlayerName}
+        onSaveRealtimeConfig={handleSaveRealtimeConfig}
+        onCreateRoom={handleCreateOnlineRoom}
+        onJoinRoom={handleJoinOnlineRoom}
+        onLeaveRoom={handleLeaveOnlineRoom}
+        onUpdateRoomConfig={handleOnlineUpdateRoomConfig}
+        onSetSeatMode={handleOnlineSetSeatMode}
+        onCycleSeatAi={handleOnlineCycleSeatAi}
+        onKickSeat={handleOnlineKickSeat}
+        onSetGuestReady={handleOnlineSetGuestReady}
+        onStartOnlineMatch={handleOnlineStartMatch}
+      />
 
       {/* Card Gallery Modal (All 60 Original AMIGO Cards + Card Back + 7 25th Anniversary Special Cards) */}
       <CardGalleryModal

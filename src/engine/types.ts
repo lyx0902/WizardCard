@@ -86,6 +86,12 @@ export const ALL_SPECIAL_CARDS: readonly SpecialCardKind[] = [
 
 export type CardKind = 'number' | 'wizard' | 'jester' | 'special';
 
+/**
+ * Opaque placeholder card ID sent to a remote client during BGA Foresight Round 1
+ * so the player's own face-down blind card can be clicked without revealing its true identity.
+ */
+export const BLIND_CARD_PLACEHOLDER_ID = '__wizard_blind_card__';
+
 export interface NumberCard {
   id: string;
   kind: 'number';
@@ -220,6 +226,15 @@ export interface AiPersonaProfile {
   };
 }
 
+export interface SeatSpec {
+  id: string;
+  name: string;
+  isHuman: boolean;
+  personaId?: AiPersonaId;
+  avatarPath: string;
+  accentColor: string;
+}
+
 export interface Player {
   id: string;
   seatIndex: number;
@@ -229,6 +244,11 @@ export interface Player {
   avatarPath: string;
   accentColor: string;
   hand: Card[];
+  /**
+   * Optional true hand size preserved when opponent cards are masked to `[]`
+   * for remote multiplayer clients.
+   */
+  handCount?: number;
   bid: number | null;
   tricksWon: number;
   score: number;
@@ -341,6 +361,11 @@ export interface GameState {
   biddingOrder: string[];
   currentBidderIndex: number;
   bidsSubmitted: Record<string, number>;
+  /**
+   * Optional list of player IDs who have already locked in an unrevealed hidden/secret bid.
+   * Allows remote multiplayer clients to display "已叫" badges without leaking bid values.
+   */
+  hiddenBidSubmittedIds?: string[];
   bidsRevealed: boolean;
 
   // Trick state

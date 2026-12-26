@@ -24,6 +24,20 @@ import {
   type UiTheme,
 } from '../engine';
 import {
+  buildInviteUrl,
+  clearInviteQueryFromUrl,
+  getEffectiveRealtimeConfig,
+  isSupabaseConfigured,
+  LocalBroadcastTransport,
+  OnlineRoomController,
+  parseInviteFromCurrentUrl,
+  saveRealtimeOverride,
+  SupabaseRealtimeTransport,
+  type OnlineRoomViewState,
+  type RealtimeServiceConfig,
+  type RoomTransportMode,
+} from '../multiplayer';
+import {
   createDefaultProfile,
   loadProfile,
   loadSavedGame,
@@ -152,13 +166,89 @@ export function useWizardGame() {
   const [isTruthPadOpen, setIsTruthPadOpen] = useState(false);
   const [isCardGalleryOpen, setIsCardGalleryOpen] = useState(false);
   const [isRulesCodexOpen, setIsRulesCodexOpen] = useState(false);
+  const [isMultiplayerModalOpen, setIsMultiplayerModalOpen] = useState(false);
+  const [realtimeConfig, setRealtimeConfig] = useState<RealtimeServiceConfig>(() =>
+    getEffectiveRealtimeConfig(),
+  );
+  const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(null);
+  const [pendingInviteTransport, setPendingInviteTransport] =
+    useState<RoomTransportMode | null>(null);
+  const [onlineRoom, setOnlineRoom] = useState<OnlineRoomViewState>({
+    active: false,
+    role: null,
+    transportMode: isSupabaseConfigured() ? 'supabase' : 'local',
+    connectionStatus: 'idle',
+    roomCode: null,
+    localPlayerId: null,
+    snapshot: null,
+    errorMessage: null,
+    noticeMessage: null,
+  });
   const [newlyUnlockedAchievements, setNewlyUnlockedAchievements] = useState<
     string[]
   >([]);
 
+  const roomControllerRef = useRef<OnlineRoomController | null>(null);
+  const onlineModeRef = useRef<boolean>(false);
+  const prevTrickLenRef = useRef<number>(0);
+  const prevBidCountRef = useRef<number>(0);
   const recordedGameIdsRef = useRef<Set<string>>(new Set());
   const prevPhaseRef = useRef<string | null>(null);
   const prevRoundIndexRef = useRef<number>(-1);
+
+  const isOnlineMode = onlineRoom.active;
+  onlineModeRef.current = isOnlineMode;
+
+  const ensureRoomController = useCallback((): OnlineRoomController => {
+    if (!roomControllerRef.current) {
+      roomControllerRef.current = new OnlineRoomController({
+        onViewStateChange: (nextView) => {
+          setOnlineRoom(nextView);
+          if (nextView.active && nextView.snapshot?.status === 'playing') {
+            setIsMultiplayerModalOpen(false);
+            setScreen('table');
+          } else if (nextView.active && nextView.snapshot?.status === 'waiting') {
+            setPendingSpecialCard(null);
+            setIsTruthPadOpen(false);
+            setScreen('lobby');
+            setIsMultiplayerModalOpen(true);
+          } else if (!nextView.active && onlineModeRef.current) {
+            setPendingSpecialCard(null);
+            setIsTruthPadOpen(false);
+            setGameState(null);
+            setScreen('lobby');
+          }
+        },
+        onGameStateChange: (nextState) => {
+          setGameState(nextState);
+          if (nextState) {
+            setScreen('table');
+          }
+        },
+      });
+    }
+    return roomControllerRef.current;
+  }, []);
+
+  // Cleanup multiplayer connection on unmount
+  useEffect(() => {
+    return () => {
+      if (roomControllerRef.current) {
+        void roomControllerRef.current.leaveRoom(true);
+        roomControllerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Auto-detect invite link (?room=XXXXXX) on startup
+  useEffect(() => {
+    const invite = parseInviteFromCurrentUrl();
+    if (invite.roomCode) {
+      setPendingInviteCode(invite.roomCode);
+      setPendingInviteTransport(invite.transportMode);
+      setIsMultiplayerModalOpen(true);
+    }
+  }, []);
 
   // Hydrate persisted profile and active game on mount
   useEffect(() => {
@@ -220,9 +310,127 @@ export function useWizardGame() {
   const handleUpdatePlayerName = useCallback(
     (name: string) => {
       persistProfilePatch((prev) => ({ ...prev, playerName: name }));
+      if (roomControllerRef.current && onlineRoom.active) {
+        roomControllerRef.current.updateHostName(name);
+      }
     },
-    [persistProfilePatch],
+    [persistProfilePatch, onlineRoom.active],
   );
+
+  // Online Multiplayer Handlers
+  const handleSaveRealtimeConfig = useCallback((nextCfg: RealtimeServiceConfig) => {
+    saveRealtimeOverride(nextCfg);
+    setRealtimeConfig(getEffectiveRealtimeConfig());
+  }, []);
+
+  const createTransportForMode = useCallback(
+    (mode: RoomTransportMode) => {
+      if (mode === 'local') {
+        return new LocalBroadcastTransport();
+      }
+      return new SupabaseRealtimeTransport(realtimeConfig);
+    },
+    [realtimeConfig],
+  );
+
+  const handleCreateOnlineRoom = useCallback(
+    async (mode: RoomTransportMode) => {
+      soundEngine.unlock();
+      soundEngine.playClick();
+      const ctrl = ensureRoomController();
+      const trimmedName = profile.playerName.trim() || '首席巫师';
+      await ctrl.createRoom({
+        hostName: trimmedName,
+        config,
+        selectedPersonas,
+        transport: createTransportForMode(mode),
+      });
+      clearInviteQueryFromUrl();
+    },
+    [config, createTransportForMode, ensureRoomController, profile.playerName, selectedPersonas],
+  );
+
+  const handleJoinOnlineRoom = useCallback(
+    async (roomCode: string, mode: RoomTransportMode) => {
+      soundEngine.unlock();
+      soundEngine.playClick();
+      const ctrl = ensureRoomController();
+      const trimmedName = profile.playerName.trim() || '联机牌友';
+      await ctrl.joinRoom({
+        roomCode,
+        playerName: trimmedName,
+        transport: createTransportForMode(mode),
+      });
+      setPendingInviteCode(null);
+      clearInviteQueryFromUrl();
+    },
+    [createTransportForMode, ensureRoomController, profile.playerName],
+  );
+
+  const handleLeaveOnlineRoom = useCallback(async () => {
+    soundEngine.playClick();
+    if (roomControllerRef.current) {
+      await roomControllerRef.current.leaveRoom(true);
+    }
+    setPendingSpecialCard(null);
+    setIsTruthPadOpen(false);
+    setGameState(null);
+    setScreen('lobby');
+  }, []);
+
+  const handleOnlineUpdateRoomConfig = useCallback((nextCfg: GameConfig) => {
+    roomControllerRef.current?.updateRoomConfig(nextCfg);
+  }, []);
+
+  const handleOnlineSetSeatMode = useCallback(
+    (seatIndex: number, mode: 'empty' | 'ai') => {
+      soundEngine.playClick();
+      roomControllerRef.current?.setSeatKindOrPersona(seatIndex, mode);
+    },
+    [],
+  );
+
+  const handleOnlineCycleSeatAi = useCallback((seatIndex: number) => {
+    soundEngine.playClick();
+    roomControllerRef.current?.cycleSeatAiPersona(seatIndex);
+  }, []);
+
+  const handleOnlineKickSeat = useCallback((seatIndex: number) => {
+    soundEngine.playClick();
+    roomControllerRef.current?.kickSeat(seatIndex);
+  }, []);
+
+  const handleOnlineSetGuestReady = useCallback((ready: boolean) => {
+    soundEngine.playClick();
+    roomControllerRef.current?.setGuestReady(ready);
+  }, []);
+
+  const handleOnlineStartMatch = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playShuffle();
+    prevPhaseRef.current = null;
+    prevRoundIndexRef.current = 0;
+    setPendingSpecialCard(null);
+    setNewlyUnlockedAchievements([]);
+    setIsTruthPadOpen(false);
+    setIsMultiplayerModalOpen(false);
+    roomControllerRef.current?.startOnlineMatch();
+  }, []);
+
+  const handleOnlineReturnToWaitingRoom = useCallback(() => {
+    soundEngine.playClick();
+    roomControllerRef.current?.returnToWaitingRoom();
+  }, []);
+
+  const handleOnlineToggleAiTakeover = useCallback((playerId: string) => {
+    soundEngine.playClick();
+    roomControllerRef.current?.toggleAiTakeover(playerId);
+  }, []);
+
+  const handleOnlineQuickChat = useCallback((text: string) => {
+    soundEngine.playClick();
+    roomControllerRef.current?.sendQuickChat(text);
+  }, []);
 
   const handleChangeConfig = useCallback(
     (nextConfig: GameConfig) => {
@@ -324,10 +532,14 @@ export function useWizardGame() {
     [persistProfilePatch],
   );
 
-  // Start fresh match
+  // Start fresh solo match
   const handleStartGame = useCallback(() => {
     soundEngine.unlock();
     soundEngine.playShuffle();
+    if (roomControllerRef.current && onlineModeRef.current) {
+      void roomControllerRef.current.leaveRoom(true);
+    }
+    setIsMultiplayerModalOpen(false);
     const trimmedName = profile.playerName.trim() || '首席巫师';
     const rosterIds = normalizeSelectedPersonas(
       selectedPersonas,
@@ -389,12 +601,16 @@ export function useWizardGame() {
     soundEngine.playClick();
     setPendingSpecialCard(null);
     setIsTruthPadOpen(false);
+    if (onlineRoom.active) {
+      void handleLeaveOnlineRoom();
+      return;
+    }
     if (gameState && gameState.phase !== 'game_over' && gameState.phase !== 'lobby') {
       setSavedGame(gameState);
       void saveActiveGame(gameState);
     }
     setScreen('lobby');
-  }, [gameState]);
+  }, [gameState, handleLeaveOnlineRoom, onlineRoom.active]);
 
   // Live tabletop setting toggles
   const updateLiveConfig = useCallback(
@@ -442,10 +658,29 @@ export function useWizardGame() {
     }));
   }, [updateLiveConfig]);
 
-  // Human Actions
-  const humanPlayer = useMemo(
-    () => gameState?.players.find((p) => p.isHuman) ?? null,
-    [gameState],
+  // Human Actions (unified for both Solo & Online Multiplayer)
+  const localPlayerId = isOnlineMode
+    ? onlineRoom.localPlayerId
+    : (gameState?.players.find((p) => p.isHuman)?.id ?? null);
+
+  const humanPlayer = useMemo(() => {
+    if (!gameState) return null;
+    if (localPlayerId) {
+      const found = gameState.players.find((p) => p.id === localPlayerId);
+      if (found) return found;
+    }
+    return gameState.players.find((p) => p.isHuman) ?? null;
+  }, [gameState, localPlayerId]);
+
+  const dispatchGameAction = useCallback(
+    (action: GameAction) => {
+      if (isOnlineMode && roomControllerRef.current) {
+        roomControllerRef.current.dispatchAction(action);
+      } else {
+        setGameState((prev) => safeApplyAction(prev, action));
+      }
+    },
+    [isOnlineMode],
   );
 
   const handleChooseTrump = useCallback(
@@ -453,15 +688,13 @@ export function useWizardGame() {
       if (!gameState || !humanPlayer) return;
       soundEngine.unlock();
       soundEngine.playSpecialCard();
-      setGameState((prev) =>
-        safeApplyAction(prev, {
-          type: 'CHOOSE_TRUMP',
-          playerId: humanPlayer.id,
-          suit,
-        }),
-      );
+      dispatchGameAction({
+        type: 'CHOOSE_TRUMP',
+        playerId: humanPlayer.id,
+        suit,
+      });
     },
-    [gameState, humanPlayer],
+    [dispatchGameAction, gameState, humanPlayer],
   );
 
   const handleSubmitBid = useCallback(
@@ -469,15 +702,13 @@ export function useWizardGame() {
       if (!gameState || !humanPlayer) return;
       soundEngine.unlock();
       soundEngine.playBidConfirm();
-      setGameState((prev) =>
-        safeApplyAction(prev, {
-          type: 'SUBMIT_BID',
-          playerId: humanPlayer.id,
-          bid,
-        }),
-      );
+      dispatchGameAction({
+        type: 'SUBMIT_BID',
+        playerId: humanPlayer.id,
+        bid,
+      });
     },
-    [gameState, humanPlayer],
+    [dispatchGameAction, gameState, humanPlayer],
   );
 
   const handleCardClick = useCallback(
@@ -491,13 +722,11 @@ export function useWizardGame() {
         gameState.pendingJugglerPass?.pendingPlayerIds.includes(humanPlayer.id)
       ) {
         soundEngine.playCardDeal();
-        setGameState((prev) =>
-          safeApplyAction(prev, {
-            type: 'SELECT_JUGGLER_CARD',
-            playerId: humanPlayer.id,
-            cardId: card.id,
-          }),
-        );
+        dispatchGameAction({
+          type: 'SELECT_JUGGLER_CARD',
+          playerId: humanPlayer.id,
+          cardId: card.id,
+        });
         return;
       }
 
@@ -520,15 +749,13 @@ export function useWizardGame() {
       }
 
       playCardSfx(card);
-      setGameState((prev) =>
-        safeApplyAction(prev, {
-          type: 'PLAY_CARD',
-          playerId: humanPlayer.id,
-          cardId: card.id,
-        }),
-      );
+      dispatchGameAction({
+        type: 'PLAY_CARD',
+        playerId: humanPlayer.id,
+        cardId: card.id,
+      });
     },
-    [gameState, humanPlayer],
+    [dispatchGameAction, gameState, humanPlayer],
   );
 
   const handleConfirmSpecialPlay = useCallback(
@@ -537,16 +764,14 @@ export function useWizardGame() {
       const card = pendingSpecialCard;
       setPendingSpecialCard(null);
       playCardSfx(card, options);
-      setGameState((prev) =>
-        safeApplyAction(prev, {
-          type: 'PLAY_CARD',
-          playerId: humanPlayer.id,
-          cardId: card.id,
-          options,
-        }),
-      );
+      dispatchGameAction({
+        type: 'PLAY_CARD',
+        playerId: humanPlayer.id,
+        cardId: card.id,
+        options,
+      });
     },
-    [gameState, humanPlayer, pendingSpecialCard],
+    [dispatchGameAction, gameState, humanPlayer, pendingSpecialCard],
   );
 
   const handleCancelSpecialPlay = useCallback(() => {
@@ -558,28 +783,33 @@ export function useWizardGame() {
     (delta: 1 | -1) => {
       if (!gameState || !humanPlayer) return;
       soundEngine.playBidConfirm();
-      setGameState((prev) =>
-        safeApplyAction(prev, {
-          type: 'ADJUST_CLOUD_BID',
-          playerId: humanPlayer.id,
-          delta,
-        }),
-      );
+      dispatchGameAction({
+        type: 'ADJUST_CLOUD_BID',
+        playerId: humanPlayer.id,
+        delta,
+      });
     },
-    [gameState, humanPlayer],
+    [dispatchGameAction, gameState, humanPlayer],
   );
 
-  const handleNextRound = useCallback(() => {
-    if (!gameState || gameState.phase !== 'round_summary') return;
-    soundEngine.unlock();
-    const isLastRound = gameState.roundIndex + 1 >= gameState.roundSchedule.length;
-    if (!isLastRound) {
-      soundEngine.playShuffle();
-    } else {
-      soundEngine.playClick();
-    }
-    setGameState((prev) => safeApplyAction(prev, { type: 'NEXT_ROUND' }));
-  }, [gameState]);
+  const handleNextRound = useCallback(
+    (forceHostAdvance = false) => {
+      if (!gameState || gameState.phase !== 'round_summary') return;
+      soundEngine.unlock();
+      const isLastRound = gameState.roundIndex + 1 >= gameState.roundSchedule.length;
+      if (!isLastRound) {
+        soundEngine.playShuffle();
+      } else {
+        soundEngine.playClick();
+      }
+      if (isOnlineMode && roomControllerRef.current) {
+        roomControllerRef.current.markRoundReady(forceHostAdvance);
+      } else {
+        setGameState((prev) => safeApplyAction(prev, { type: 'NEXT_ROUND' }));
+      }
+    },
+    [gameState, isOnlineMode],
+  );
 
   // Phase transition side-effects: SFX, round-end reactions, auto-save & victory recording
   useEffect(() => {
@@ -587,20 +817,46 @@ export function useWizardGame() {
 
     const prevPhase = prevPhaseRef.current;
     const prevRound = prevRoundIndexRef.current;
+    const prevTrickLen = prevTrickLenRef.current;
+    const prevBidCount = prevBidCountRef.current;
 
     // Deal shuffle cue on new round
     if (gameState.roundIndex !== prevRound && prevRound !== -1) {
       soundEngine.playCardDeal();
     }
 
+    // Remote multiplayer SFX cues for friends' & host AI plays/bids/trick sweeps
+    if (isOnlineMode) {
+      const curBidCount = (
+        gameState.hiddenBidSubmittedIds ?? Object.keys(gameState.bidsSubmitted)
+      ).length;
+      if (gameState.phase === 'bidding' && curBidCount > prevBidCount) {
+        soundEngine.playBidConfirm();
+      }
+      if (gameState.currentTrick.length > prevTrickLen) {
+        const latestPlay = gameState.currentTrick[gameState.currentTrick.length - 1];
+        if (latestPlay && latestPlay.playerId !== localPlayerId) {
+          playCardSfx(latestPlay.card, latestPlay.options);
+        }
+      }
+      if (gameState.phase === 'trick_resolve' && prevPhase !== 'trick_resolve') {
+        if (gameState.lastCompletedTrick?.wasBombed) {
+          soundEngine.playBombBlast();
+        } else {
+          soundEngine.playTrickWin();
+        }
+      }
+    }
+
     // Round summary transition
     if (gameState.phase === 'round_summary' && prevPhase !== 'round_summary') {
       const lastSummary = gameState.roundHistory[gameState.roundHistory.length - 1];
       if (lastSummary) {
-        const humanRes = lastSummary.results.find((r) => {
-          const pl = gameState.players.find((p) => p.id === r.playerId);
-          return pl?.isHuman;
-        });
+        const humanRes = lastSummary.results.find((r) =>
+          localPlayerId
+            ? r.playerId === localPlayerId
+            : gameState.players.find((p) => p.id === r.playerId)?.isHuman,
+        );
         if (humanRes?.hit) {
           soundEngine.playRoundHit();
         } else {
@@ -612,31 +868,37 @@ export function useWizardGame() {
     // Game over transition: record stats & achievements once
     if (gameState.phase === 'game_over' && prevPhase !== 'game_over') {
       soundEngine.playVictoryFanfare();
-      setSavedGame(null);
-      void saveActiveGame(null);
+      if (!isOnlineMode) {
+        setSavedGame(null);
+        void saveActiveGame(null);
+      }
 
       if (!recordedGameIdsRef.current.has(gameState.gameId)) {
         recordedGameIdsRef.current.add(gameState.gameId);
-        void recordFinishedGame(profile, gameState).then(
+        void recordFinishedGame(profile, gameState, localPlayerId ?? undefined).then(
           ({ profile: updatedProfile, newlyUnlocked }) => {
             setProfile(updatedProfile);
             setNewlyUnlockedAchievements(newlyUnlocked);
           },
         );
       }
-    } else if (gameState.phase !== 'game_over' && gameState.phase !== 'lobby') {
-      // Auto-save active match
+    } else if (!isOnlineMode && gameState.phase !== 'game_over' && gameState.phase !== 'lobby') {
+      // Auto-save active solo match
       setSavedGame(gameState);
       void saveActiveGame(gameState);
     }
 
     prevPhaseRef.current = gameState.phase;
     prevRoundIndexRef.current = gameState.roundIndex;
-  }, [gameState, screen, profile]);
+    prevTrickLenRef.current = gameState.currentTrick.length;
+    prevBidCountRef.current = (
+      gameState.hiddenBidSubmittedIds ?? Object.keys(gameState.bidsSubmitted)
+    ).length;
+  }, [gameState, screen, profile, isOnlineMode, localPlayerId]);
 
-  // Autonomous AI Turn & Trick-Resolve Orchestrator
+  // Autonomous AI Turn & Trick-Resolve Orchestrator (Solo mode only; Host OnlineRoomController owns online automation)
   useEffect(() => {
-    if (!gameState || screen !== 'table') return;
+    if (!gameState || screen !== 'table' || isOnlineMode) return;
 
     const delays = AI_DELAYS[gameState.config.aiSpeed] ?? AI_DELAYS.normal;
 
@@ -896,7 +1158,12 @@ export function useWizardGame() {
     }
 
     return undefined;
-  }, [gameState, screen]);
+  }, [gameState, screen, isOnlineMode]);
+
+  const onlineInviteUrl = useMemo(() => {
+    if (!onlineRoom.roomCode) return '';
+    return buildInviteUrl(onlineRoom.roomCode, onlineRoom.transportMode, realtimeConfig);
+  }, [onlineRoom.roomCode, onlineRoom.transportMode, realtimeConfig]);
 
   const personaLabels = useMemo<Partial<Record<AiPersonaId, string>>>(() => {
     const map: Partial<Record<AiPersonaId, string>> = {};
@@ -918,14 +1185,23 @@ export function useWizardGame() {
     personaLabels,
     gameState,
     humanPlayer,
+    localPlayerId,
+    isOnlineMode,
+    onlineRoom,
+    onlineInviteUrl,
+    realtimeConfig,
+    pendingInviteCode,
+    pendingInviteTransport,
     pendingSpecialCard,
     isTruthPadOpen,
     isCardGalleryOpen,
     isRulesCodexOpen,
+    isMultiplayerModalOpen,
     newlyUnlockedAchievements,
     setIsTruthPadOpen,
     setIsCardGalleryOpen,
     setIsRulesCodexOpen,
+    setIsMultiplayerModalOpen,
     handleUpdatePlayerName,
     handleChangeConfig,
     handleChangeSelectedPersonas,
@@ -947,5 +1223,18 @@ export function useWizardGame() {
     handleCancelSpecialPlay,
     handleAdjustCloudBid,
     handleNextRound,
+    handleSaveRealtimeConfig,
+    handleCreateOnlineRoom,
+    handleJoinOnlineRoom,
+    handleLeaveOnlineRoom,
+    handleOnlineUpdateRoomConfig,
+    handleOnlineSetSeatMode,
+    handleOnlineCycleSeatAi,
+    handleOnlineKickSeat,
+    handleOnlineSetGuestReady,
+    handleOnlineStartMatch,
+    handleOnlineReturnToWaitingRoom,
+    handleOnlineToggleAiTakeover,
+    handleOnlineQuickChat,
   };
 }

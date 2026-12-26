@@ -36,6 +36,9 @@ jobs:
       - name: Build Windows portable & unpacked packages
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_PUBLIC_WEB_URL: https://lyx0902.github.io/WizardCard/
         run: npm run package:win
 
       - name: Prepare release archive and SHA-256 checksums

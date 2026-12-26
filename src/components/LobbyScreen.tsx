@@ -69,6 +69,8 @@ export interface LobbyScreenProps {
   onDiscardSavedGame: () => void;
   onOpenCardGallery: () => void;
   onOpenRules: () => void;
+  onOpenMultiplayer: () => void;
+  onlineRoomCode?: string | null;
   onToggleSound: () => void;
   onChangeVolume: (v: number) => void;
 }
@@ -224,6 +226,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onDiscardSavedGame,
   onOpenCardGallery,
   onOpenRules,
+  onOpenMultiplayer,
+  onlineRoomCode,
   onToggleSound,
   onChangeVolume,
 }) => {
@@ -456,7 +460,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 WizardCard · 巫师牌
               </h1>
               <p className="text-[11px] text-[#cbb894] sm:text-xs">
-                官方标准 · BGA 全变体 · 25周年纪念扩展 · 单机策略牌桌
+                官方标准 · BGA 全变体 · 25周年纪念扩展 · 单机策略 AI &amp; 好友联机牌桌
               </p>
             </div>
           </div>
@@ -496,6 +500,15 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <span>翡翠典藏</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={onOpenMultiplayer}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2be76]/75 bg-[#1b3a2e] px-3 py-1.5 text-xs font-bold text-[#fff4d4] transition-colors hover:border-[#fff1c2] hover:bg-[#244e3e]"
+            >
+              <Users className="h-3.5 w-3.5 text-[#fde68a]" />
+              <span>{onlineRoomCode ? `联机房 ${onlineRoomCode}` : '好友联机'}</span>
+            </button>
 
             <button
               type="button"
@@ -1294,28 +1307,39 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             </span>
           </div>
 
-          <button
-            type="button"
-            data-primary-cta="true"
-            disabled={!isRosterReady}
-            onClick={onStartGame}
-            className={`inline-flex items-center gap-2 rounded-xl border px-7 py-2.5 font-display text-base font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-all ${
-              isRosterReady
-                ? 'border-[#fff1c2] text-[#1a1109] hover:brightness-105 active:scale-[0.98]'
-                : 'cursor-not-allowed border-[#5e4d3e] bg-[#2a1f17] text-[#857463] opacity-65'
-            }`}
-            style={
-              isRosterReady
-                ? {
-                    background:
-                      'linear-gradient(180deg, #f8e5b4 0%, #dca94c 55%, #b38028 100%)',
-                  }
-                : undefined
-            }
-          >
-            <Play className="h-4 w-4 fill-current" />
-            <span>发牌开局</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenMultiplayer}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#c99c4a]/65 bg-[#172e26] px-4 py-2.5 text-sm font-bold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#204236]"
+            >
+              <Users className="h-4 w-4 text-[#fde68a]" />
+              <span>{onlineRoomCode ? `回到房间 ${onlineRoomCode}` : '邀请好友联机'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-primary-cta="true"
+              disabled={!isRosterReady}
+              onClick={onStartGame}
+              className={`inline-flex items-center gap-2 rounded-xl border px-7 py-2.5 font-display text-base font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-all ${
+                isRosterReady
+                  ? 'border-[#fff1c2] text-[#1a1109] hover:brightness-105 active:scale-[0.98]'
+                  : 'cursor-not-allowed border-[#5e4d3e] bg-[#2a1f17] text-[#857463] opacity-65'
+              }`}
+              style={
+                isRosterReady
+                  ? {
+                      background:
+                        'linear-gradient(180deg, #f8e5b4 0%, #dca94c 55%, #b38028 100%)',
+                    }
+                  : undefined
+              }
+            >
+              <Play className="h-4 w-4 fill-current" />
+              <span>单机发牌开局</span>
+            </button>
+          </div>
         </div>
       </footer>
 

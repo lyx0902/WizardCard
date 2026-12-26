@@ -378,12 +378,17 @@ html.theme-azure .bg-\[\#172e59\]\/80 {
 }
 
 /* Tailwind Named Dark Status Surfaces */
+html.theme-azure .bg-emerald-950\/75,
+html.theme-azure .bg-emerald-950\/80,
 html.theme-azure .bg-emerald-950\/85,
 html.theme-azure .bg-emerald-950\/90,
 html.theme-azure .bg-emerald-950\/35 {
   background-color: #ecfdf5 !important;
   border-color: #6ee7b7 !important;
   color: #065f46 !important;
+}
+html.theme-azure .hover\:bg-emerald-900:hover {
+  background-color: #d1fae5 !important;
 }
 html.theme-azure .bg-amber-950\/75,
 html.theme-azure .bg-amber-950\/40,
@@ -392,6 +397,11 @@ html.theme-azure .bg-amber-950\/90 {
   border-color: #fcd34d !important;
   color: #92400e !important;
 }
+html.theme-azure .hover\:bg-amber-900:hover {
+  background-color: #fef3c7 !important;
+}
+html.theme-azure .bg-rose-950\/60,
+html.theme-azure .bg-rose-950\/65,
 html.theme-azure .bg-rose-950\/85,
 html.theme-azure .bg-rose-950\/90,
 html.theme-azure .bg-rose-950\/92 {
@@ -399,8 +409,13 @@ html.theme-azure .bg-rose-950\/92 {
   border-color: #fda4af !important;
   color: #be123c !important;
 }
+html.theme-azure .hover\:bg-rose-900:hover {
+  background-color: #ffe4e6 !important;
+}
 html.theme-azure .bg-blue-950\/90,
 html.theme-azure .bg-sky-950\/30,
+html.theme-azure .bg-sky-950\/60,
+html.theme-azure .bg-sky-950\/75,
 html.theme-azure .bg-sky-950\/90 {
   background-color: #eff6ff !important;
   border-color: #93c5fd !important;
@@ -411,6 +426,9 @@ html.theme-azure .bg-violet-950\/80 {
   background-color: #f5f3ff !important;
   border-color: #c4b5fd !important;
   color: #6d28d9 !important;
+}
+html.theme-azure .hover\:bg-violet-900:hover {
+  background-color: #ede9fe !important;
 }
 
 /* Clean Light-Blue Button Hover */
@@ -651,6 +669,7 @@ html.theme-azure .border-\[\#c99c4a\]\/45,
 html.theme-azure .border-\[\#c99c4a\]\/50,
 html.theme-azure .border-\[\#c99c4a\]\/55,
 html.theme-azure .border-\[\#c99c4a\]\/65,
+html.theme-azure .border-\[\#c99c4a\]\/75,
 html.theme-azure .border-\[\#c99c4a\]\/80,
 html.theme-azure .border-\[\#d5be93\]\/60,
 html.theme-azure .border-\[\#d5be93\]\/65,
@@ -684,6 +703,52 @@ html.theme-azure .border-\[\#fff0be\]\/85,
 html.theme-azure .border-\[\#fff1c2\],
 html.theme-azure .border-\[\#fff2c2\] {
   border-color: #3b82f6 !important;
+}
+
+/* Multiplayer Lobby, Room Salon & Quick Chat Surfaces (Azure Minimalist) */
+html.theme-azure .bg-\[\#091511\],
+html.theme-azure .bg-\[\#0c1a16\],
+html.theme-azure .bg-\[\#0e1b17\]\/65,
+html.theme-azure .bg-\[\#0f1f1a\]\/85,
+html.theme-azure .bg-\[\#10211c\]\/65,
+html.theme-azure .bg-\[\#10221c\]\/80,
+html.theme-azure .bg-\[\#102921\]\/90,
+html.theme-azure .bg-\[\#12251f\]\/75,
+html.theme-azure .bg-\[\#122620\],
+html.theme-azure .bg-\[\#122620\]\/80,
+html.theme-azure .bg-\[\#122620\]\/85,
+html.theme-azure .bg-\[\#142922\]\/90,
+html.theme-azure .bg-\[\#152420\]\/85,
+html.theme-azure .bg-\[\#17362b\],
+html.theme-azure .bg-\[\#18110b\] {
+  background-color: #f4f9ff !important;
+  color: #0f2544 !important;
+}
+
+html.theme-azure .bg-\[\#1b3a2e\],
+html.theme-azure .bg-\[\#1c3d32\],
+html.theme-azure .bg-\[\#251b0e\]\/90,
+html.theme-azure .bg-\[\#2b2011\],
+html.theme-azure .bg-\[\#2c1f10\],
+html.theme-azure .bg-\[\#2e2010\],
+html.theme-azure .bg-\[\#4c3210\] {
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
+}
+
+html.theme-azure .hover\:bg-\[\#1e3d33\]:hover,
+html.theme-azure .hover\:bg-\[\#244e3e\]:hover,
+html.theme-azure .hover\:bg-\[\#245243\]:hover,
+html.theme-azure .hover\:bg-\[\#3e2b15\]:hover,
+html.theme-azure .hover\:bg-\[\#3f2c16\]:hover {
+  background-color: #bfdbfe !important;
+  border-color: #3b82f6 !important;
+}
+
+html.theme-azure .text-\[\#93c5fd\],
+html.theme-azure .text-\[\#a99878\],
+html.theme-azure .text-\[\#e6d7b6\] {
+  color: #1d4ed8 !important;
 }
 
 /* ============================================================================
