@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>完整复刻 BoardGameArena &amp; AMIGO 官方规则与 25 周年纪念扩展的桌面单机 &amp; 好友联机巫师牌</strong></p>
   <p>原版 60 张实绘卡面、25 周年 7 张特殊牌、六大策略 AI（ISMCTS）、GitHub Pages 网页直玩 &amp; Supabase 零后端好友联机、浅蓝极简 / 翡翠典藏双主题瞬切、全 68 张卡牌图鉴、单文件 .exe 开箱即玩</p>
-  <p>v1.0.0 | <a href="LICENSE">MIT License</a> | Electron 桌面版 &amp; GitHub Pages 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
+  <p>v1.1.0 | <a href="LICENSE">MIT License</a> | Electron 桌面版 &amp; GitHub Pages 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
   <p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
@@ -82,6 +82,20 @@
       <p>对局顶部随时一键循环切换<strong>「原版 AMIGO / 典藏重绘 / BGA 极清」</strong>三种牌面风格；开启<strong>「AI 透视」</strong>后，可在右侧实况面板实时查看每位 AI 的期望赢墩估算、局势推演理由与候选出牌打分条。</p>
     </td>
   </tr>
+  <tr>
+    <th>好友共享联机等候室：6 位房间码、AI 补位与实时规则同步</th>
+    <th>跨端联机实战牌桌：视角旋转、在线状态与快捷互动气泡</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/card-multiplayer-room.png" alt="浅蓝极简主题下的好友联机等候室、2x2 席位表与邀请链接" width="100%" />
+      <p>支持 <strong>Windows 桌面 .exe 与 GitHub Pages 网页版跨端同桌</strong>。房主一键生成 6 位房间码与邀请链接发给好友，浏览器点开免下载入座；支持 3–6 人实时席位管理、空位随时指定 AI 补位以及房主动态同步 BGA 规则变体。</p>
+    </td>
+    <td>
+      <img src="docs/images/card-multiplayer-table.png" alt="好友联机实战牌桌中的顶部房间码、在线好友状态灯与互动气泡" width="100%" />
+      <p>每位好友始终以自己为底位顺时针旋转视角，手牌经 <strong>WebCrypto ECDH + AES-GCM</strong> 按席位独立加密下发防偷牌；顶部显示房间码快捷复制与快捷互动气泡，支持刷新自动重连以及好友掉线时房主一键切换 <strong>AI 临时托管</strong>。</p>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -123,7 +137,7 @@
 
 | 评测维度 | 实测结果 | 说明 |
 | :--- | :---: | :--- |
-| **引擎 + AI 自动化测试套件** | **36 / 36 通过 (100%)** | 覆盖全部 BGA 变体、7 张 25 周年特殊牌及复杂连锁裁定、反作弊信息隔离与经典战术验证 |
+| **引擎 + AI + 联机自动化测试** | **40 / 40 通过 (100%)** | 覆盖全部 BGA 变体、7 张 25 周年特殊牌连锁裁定、反作弊信息隔离、AI 战术及 ECDH 加密联机/断线重连/AI 托管全协议 |
 | **120 局全变体压力测试** | **120 / 120 完赛（0 报错）** | 覆盖 3–6 人、标准/锦标赛/精选 6 轮、公开/隐藏/绝密、±1/加拿大、预见首轮及 60 局全开 25 周年扩展 |
 | **压测累计规模与单步延迟** | **1,032 轮 · 36,207 次决策** | 峰值单步 AI 决策耗时 **`10.6 ms`**（远低于 45 ms 流畅预算），界面零卡顿 |
 | **大师维克多 vs 休闲露娜（均分）** | **`248.4` vs `149.1`（+99.3 分/局）** | 16 场 4 人 AMIGO 锦标赛对称座次对照（各 32 席位 / 320 轮） |
@@ -141,10 +155,11 @@
   1. 在 [Supabase](https://supabase.com) 免费创建一个项目（无需建表，仅使用自带的 Realtime Broadcast + Presence）。
   2. 在本仓库 **Settings → Secrets and variables → Actions → Variables** 中新增 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`（或在应用内「好友联机 → 配置 Supabase」直接填入保存）。
   3. 重新触发一次 `Deploy Web Edition to GitHub Pages` 工作流，之后你在 Windows `.exe` 或网页端建房复制邀请链接发给微信/QQ 好友，对方点开即可跨网同桌开黑。
+  - **免费额度参考**：Supabase Free Plan 每月包含 **200 万条 Realtime 消息**、**200 峰值并发连接**与 **5 GB 出站流量**（折合约 **140–200 局** 4 人 15 轮全真人满局，或 **500+ 局** 2 真人 + 2 AI 对局；超额不扣费，连续 7 天无活动会自动休眠，在控制台点一下 Restore 即可恢复）。
 
-### 方式二：Windows 单文件便携版（离线桌面体验）
+### 方式二：Windows 单文件便携版（离线单机 & 跨端联机）
 
-无需安装 Node.js 或任何运行时环境，前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 下载单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.0.0-win-x64-unpacked.zip`**，双击即可启动完整桌面版，且支持直接建房与 GitHub Pages 网页好友互通。
+无需安装 Node.js 或任何运行时环境，前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 下载单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.1.0-win-x64-unpacked.zip`**，双击即可启动完整桌面版，且支持直接建房与 GitHub Pages 网页好友互通。
 
 ### 方式三：开发者从源码运行、测试与重新打包
 
@@ -180,7 +195,8 @@ npm run package:win
 | :--- | :--- |
 | `src/engine/` | 纯不可变 TypeScript 规则引擎：`types.ts`、`deck.ts`、`variants.ts`、`rules.ts`、`scoring.ts`、`gameReducer.ts` 与 26 项单元测试 |
 | `src/ai/` | 六大策略 AI 引擎：`personas.ts`、`cardTracker.ts`（缺门追踪与约束采样）、`handEvaluator.ts`、`bidding.ts`、`cardPlay.ts`、`ismcts.ts` 与 120 局压测/强度基准 |
-| `src/components/` | 全部界面组件：`LobbyScreen`、`GameTable`、`PlayerSeat`、`TrickArea`、`PlayerHand`、`BiddingOverlay`、`SidePanel`、`PlayingCard`、`CardGalleryModal`、`TruthPadModal`、`RulesCodexModal`、`ActionModals`、`VictoryScreen`、`SuitCrest`、`CharacterAvatar` |
+| `src/multiplayer/` | 零后端好友联机层：`transport.ts`（Supabase Realtime + 本机多标签回路）、`crypto.ts`（WebCrypto ECDH + AES-GCM 端到端加密）、`roomManager.ts`（房主权威状态机、令牌重连与 AI 托管）、`config.ts` 与全协议测试 |
+| `src/components/` | 全部界面组件：`LobbyScreen`、`MultiplayerLobbyModal`、`GameTable`、`PlayerSeat`、`TrickArea`、`PlayerHand`、`BiddingOverlay`、`SidePanel`、`PlayingCard`、`CardGalleryModal`、`TruthPadModal`、`RulesCodexModal`、`ActionModals`、`VictoryScreen`、`SuitCrest`、`CharacterAvatar` |
 | `src/styles/` | 双视觉底座样式：`theme.css`（翡翠典藏原版样式与瞬切过渡抑制）与 `azure-theme.css`（按需动态挂载的浅蓝极简样式） |
 | `src/audio/soundEngine.ts` | 零外部音频文件的 Web Audio API 程序化桌面 Foley 与奥术音效合成器（16 种情景音效） |
 | `src/storage/persistence.ts` | 生涯统计、12 项成就判定、对局历史与断点自动存档持久化（Electron IPC / Web localStorage 双适配） |

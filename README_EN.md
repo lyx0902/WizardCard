@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>Complete Desktop &amp; Online Multiplayer Edition of the Wizard Trick-Taking Card Game (BGA + AMIGO + 25th Anniversary)</strong></p>
   <p>60 Authentic Original AMIGO Cards, 7 Anniversary Special Cards, 6 Strategic AI Personas (ISMCTS), GitHub Pages Web Play &amp; Zero-Server Supabase Realtime Multiplayer, Dual UI Themes, 68-Card Collector Gallery &amp; Portable .exe</p>
-  <p>v1.0.0 | <a href="LICENSE">MIT License</a> | Electron Desktop &amp; GitHub Pages Web | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
+  <p>v1.1.0 | <a href="LICENSE">MIT License</a> | Electron Desktop &amp; GitHub Pages Web | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
   <p><a href="README.md">简体中文</a> | <strong>English</strong></p>
   <p>
     <a href="#interface-preview">Interface Preview</a> |
@@ -82,6 +82,20 @@
       <p>Cycle live between <strong>Original AMIGO</strong>, <strong>Illustrated</strong>, and <strong>BGA Classic</strong> card faces from the top toolbar. Toggle <strong>AI Thoughts</strong> to inspect each opponent's expected trick estimates, reasoning summary, and candidate move score bars in real time.</p>
     </td>
   </tr>
+  <tr>
+    <th>Online Friend Room Salon: 6-Char Room Code, AI Backfill &amp; Live Rules</th>
+    <th>Cross-Platform Multiplayer Table: Rotated Seats, Presence &amp; Quick Chat</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/card-multiplayer-room.png" alt="Azure Minimalist online room waiting salon with 2x2 seat roster and invite link" width="100%" />
+      <p>Seamless cross-play between the <strong>Windows .exe</strong> and <strong>GitHub Pages web app</strong>. Create a 3–6 seat room, copy the 6-character code or invite link so friends join in-browser with zero downloads, mix human seats with AI personas, and sync BGA variants live.</p>
+    </td>
+    <td>
+      <img src="docs/images/card-multiplayer-table.png" alt="Live multiplayer tabletop showing room code badge, online friend presence and floating chat bubbles" width="100%" />
+      <p>Every player sits at the bottom of their own rotated clockwise perspective while hands are encrypted per seat via <strong>WebCrypto ECDH + AES-GCM</strong>. Includes live presence indicators, quick chat speech bubbles, reconnect tokens, and host-toggled <strong>temporary AI takeover</strong>.</p>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -123,7 +137,7 @@ Measured with Vitest across unit tests, a 120-game multi-variant stress suite, a
 
 | Metric | Measured Result | Details |
 | :--- | :---: | :--- |
-| **Engine + AI Test Suite** | **36 / 36 Passed (100%)** | Full rule coverage, all 7 Anniversary cards &amp; chained combos, anti-cheat masking, signature tactics |
+| **Engine + AI + Multiplayer Suite** | **40 / 40 Passed (100%)** | Full rule coverage, all 7 Anniversary cards &amp; combos, anti-cheat masking, AI tactics, and ECDH-encrypted multiplayer/reconnect/AI-takeover tests |
 | **120-Game Multi-Variant Stress Test** | **120 / 120 Completed (0 Errors)** | 3–6 players across Standard/Amigo/Special 6, Open/Hidden/Secret, ±1/Canadian, Foresight &amp; 60 full-Anniversary games |
 | **Stress Volume &amp; Peak Decision Time** | **1,032 Rounds · 36,207 Decisions** | Peak single AI decision latency **`10.6 ms`** (well below 45 ms real-time budget) |
 | **Viktor (Master) vs. Luna (Casual) Score** | **`248.4` vs. `149.1` (+99.3 pts/game)** | 16 symmetric 4-player AMIGO Tournament matches (32 seats / 320 rounds each) |
@@ -141,10 +155,11 @@ Open the static web build at **https://lyx0902.github.io/WizardCard/**—zero do
   1. Create a free [Supabase](https://supabase.com) project (no database tables needed—only Realtime Broadcast + Presence).
   2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Secrets and variables → Actions → Variables** (or enter them directly in the in-app **Multiplayer → Configure Supabase** panel).
   3. Run the `Deploy Web Edition to GitHub Pages` workflow. Friends who open your copied invite link from desktop `.exe` or web join your table immediately.
+  - **Free Plan Capacity**: Supabase Free includes **2M Realtime messages/month**, **200 peak concurrent connections**, and **5 GB egress/month** (~**140–200 full 4-human 15-round games/month**, or **500+ games** with 2 humans + 2 AIs; projects auto-pause after 7 days of inactivity and can be restored anytime from the dashboard).
 
 ### Option 2: Windows Portable & Unpacked Desktop Executables
 
-Download **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.0.0-win-x64-unpacked.zip`** (instant-launch) from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest)—runs 100% offline solo and cross-plays seamlessly with GitHub Pages web friends.
+Download **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.1.0-win-x64-unpacked.zip`** (instant-launch) from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest)—runs 100% offline solo and cross-plays seamlessly with GitHub Pages web friends.
 
 ### Option 3: Build, Test &amp; Package from Source
 
@@ -180,7 +195,8 @@ npm run package:win
 | :--- | :--- |
 | `src/engine/` | Pure immutable TypeScript game engine: `types.ts`, `deck.ts`, `variants.ts`, `rules.ts`, `scoring.ts`, `gameReducer.ts` + 26 unit tests |
 | `src/ai/` | Multi-strategy AI brain: `personas.ts`, `cardTracker.ts` (void inference &amp; constrained sampling), `handEvaluator.ts`, `bidding.ts`, `cardPlay.ts`, `ismcts.ts` + fuzz &amp; benchmark suite |
-| `src/components/` | UI screens & tabletop: `LobbyScreen`, `GameTable`, `PlayerSeat`, `TrickArea`, `PlayerHand`, `BiddingOverlay`, `SidePanel`, `PlayingCard`, `CardGalleryModal`, `TruthPadModal`, `RulesCodexModal`, `ActionModals`, `VictoryScreen`, `SuitCrest`, `CharacterAvatar` |
+| `src/multiplayer/` | Zero-server multiplayer layer: `transport.ts` (Supabase Realtime + local multi-tab loopback), `crypto.ts` (WebCrypto ECDH + AES-GCM E2E encryption), `roomManager.ts` (host-authoritative state, reconnect tokens &amp; AI takeover), `config.ts` &amp; protocol tests |
+| `src/components/` | UI screens & tabletop: `LobbyScreen`, `MultiplayerLobbyModal`, `GameTable`, `PlayerSeat`, `TrickArea`, `PlayerHand`, `BiddingOverlay`, `SidePanel`, `PlayingCard`, `CardGalleryModal`, `TruthPadModal`, `RulesCodexModal`, `ActionModals`, `VictoryScreen`, `SuitCrest`, `CharacterAvatar` |
 | `src/styles/` | Dual-theme stylesheets: `theme.css` (Emerald Classic + zero-flash transition suppressor) and `azure-theme.css` (dynamically mounted Azure Minimalist sheet) |
 | `src/audio/soundEngine.ts` | Zero-dependency procedural Web Audio API tabletop & arcane SFX synthesizer (16 cues) |
 | `src/storage/persistence.ts` | Profile statistics, 12 achievements, match history & active-game resume (Electron IPC + localStorage fallback) |

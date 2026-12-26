@@ -1,6 +1,6 @@
 {
   "name": "wizard-card-game",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Wizard Card Game (巫师牌) - Complete Authentic Desktop Tabletop Edition",
   "author": "WizardCard Studio",
   "main": "dist-electron/main.cjs",
