@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { soundEngine } from './audio/soundEngine';
 import {
   CloudAdjustModal,
@@ -107,6 +109,59 @@ export const App: React.FC = () => {
     isTruthPadOpen,
     gameState?.phase,
     handleCancelSpecialPlay,
+    setIsRulesCodexOpen,
+    setIsMultiplayerModalOpen,
+    setIsTruthPadOpen,
+  ]);
+
+  // Android hardware Back button handler inside Capacitor native shell
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let disposed = false;
+    let removeListener: (() => Promise<void>) | null = null;
+
+    void CapacitorApp.addListener('backButton', () => {
+      if (isCardGalleryOpen) {
+        setIsCardGalleryOpen(false);
+      } else if (isRulesCodexOpen) {
+        setIsRulesCodexOpen(false);
+      } else if (isMultiplayerModalOpen && !onlineRoom.active) {
+        setIsMultiplayerModalOpen(false);
+      } else if (pendingSpecialCard) {
+        handleCancelSpecialPlay();
+      } else if (isTruthPadOpen && gameState?.phase !== 'round_summary') {
+        setIsTruthPadOpen(false);
+      } else if (screen === 'table') {
+        handleBackToLobby();
+      } else {
+        void CapacitorApp.minimizeApp();
+      }
+    }).then((handle) => {
+      if (disposed) {
+        void handle.remove();
+      } else {
+        removeListener = () => handle.remove();
+      }
+    });
+
+    return () => {
+      disposed = true;
+      if (removeListener) {
+        void removeListener();
+      }
+    };
+  }, [
+    isCardGalleryOpen,
+    isRulesCodexOpen,
+    isMultiplayerModalOpen,
+    onlineRoom.active,
+    pendingSpecialCard,
+    isTruthPadOpen,
+    gameState?.phase,
+    screen,
+    handleCancelSpecialPlay,
+    handleBackToLobby,
+    setIsCardGalleryOpen,
     setIsRulesCodexOpen,
     setIsMultiplayerModalOpen,
     setIsTruthPadOpen,

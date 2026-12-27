@@ -35,6 +35,7 @@ export interface PlayerSeatProps {
   onlineSeatInfo?: OnlineSeatDisplayInfo;
   onHoverPlaySound?: () => void;
   compact?: boolean;
+  ultraCompact?: boolean;
   seatAlign?: 'left' | 'center' | 'right';
 }
 
@@ -65,6 +66,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   onlineSeatInfo,
   onHoverPlaySound,
   compact = false,
+  ultraCompact = false,
   seatAlign = 'center',
 }) => {
   const rank = useMemo(
@@ -194,7 +196,11 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
 
   const cardSurfaceClasses = [
     'relative rounded-xl walnut-surface transition-all duration-200',
-    compact ? 'w-[180px] px-2.5 py-1.5' : 'w-[210px] px-3 py-2',
+    ultraCompact
+      ? 'w-[144px] px-2 py-1'
+      : compact
+        ? 'w-[180px] px-2.5 py-1.5'
+        : 'w-[210px] px-3 py-2',
     isTrickWinner
       ? 'border border-[#fde68a] shadow-[0_0_0_1px_rgba(253,230,138,0.6),0_0_20px_rgba(226,190,118,0.45),0_10px_24px_rgba(0,0,0,0.55)]'
       : isCurrentTurn
@@ -239,92 +245,110 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
           )}
 
           {/* Top row: Avatar + Identity + Score/Rank */}
-          <div className="flex items-center gap-2">
-            <CharacterAvatar
-              avatarKey={player.personaId ?? 'player'}
-              name={player.name}
-              accentColor={player.accentColor}
-              size={compact ? 'sm' : 'md'}
-              isActive={isCurrentTurn}
-              isDealer={isDealer}
-            />
+          <div className={`flex items-center ${ultraCompact ? 'gap-1.5' : 'gap-2'}`}>
+            {!ultraCompact && (
+              <CharacterAvatar
+                avatarKey={player.personaId ?? 'player'}
+                name={player.name}
+                accentColor={player.accentColor}
+                size={compact ? 'sm' : 'md'}
+                isActive={isCurrentTurn}
+                isDealer={isDealer}
+              />
+            )}
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <span
-                  className={`truncate font-semibold leading-tight text-[#f7eed8] ${
-                    compact ? 'text-xs' : 'text-[13px]'
-                  }`}
-                  title={player.name}
-                >
-                  {player.name}
-                </span>
-
-                {/* Rank badge */}
-                <span
-                  title={`当前第 ${rank} 名`}
-                  className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-[1px] font-mono-num text-[9px] font-bold leading-none ${
-                    rank === 1 && player.score > 0
-                      ? 'border border-[#e2be76]/70 bg-[#4c3410]/90 text-[#fde68a]'
-                      : 'border border-[#c99c4a]/25 bg-[#121f1a]/80 text-[#bfb090]'
-                  }`}
-                >
-                  {rank === 1 && player.score > 0 && (
-                    <Crown className="h-2.5 w-2.5 text-[#fde68a]" />
+                <div className="flex items-center gap-1 min-w-0">
+                  {ultraCompact && isDealer && (
+                    <span className="shrink-0 rounded bg-[#4c3410] px-1 text-[9px] font-bold text-[#fde68a]">
+                      庄
+                    </span>
                   )}
-                  <span>#{rank}</span>
-                </span>
-              </div>
-
-              <div className="mt-0.5 flex items-center justify-between gap-1.5">
-                {player.isHuman ? (
-                  <span className="inline-flex items-center gap-1 truncate text-[10px] leading-tight text-[#b7a582]">
-                    {onlineSeatInfo ? (
-                      <>
-                        <span
-                          className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
-                            onlineSeatInfo.aiTakeover
-                              ? 'bg-violet-400'
-                              : onlineSeatInfo.connected
-                                ? 'bg-emerald-400'
-                                : 'bg-amber-400 animate-pulse'
-                          }`}
-                        />
-                        <span className="truncate">
-                          {onlineSeatInfo.aiTakeover
-                            ? 'AI 托管中'
-                            : !onlineSeatInfo.connected
-                              ? '重连中'
-                              : onlineSeatInfo.isHost
-                                ? '在线房主'
-                                : '在线好友'}
-                        </span>
-                      </>
-                    ) : (
-                      <span>真人牌手</span>
-                    )}
-                  </span>
-                ) : personaLabel ? (
                   <span
-                    className="truncate text-[10px] leading-tight text-[#b7a582]"
-                    title={personaLabel}
+                    className={`truncate font-semibold leading-tight text-[#f7eed8] ${
+                      ultraCompact ? 'text-[11px]' : compact ? 'text-xs' : 'text-[13px]'
+                    }`}
+                    title={player.name}
                   >
-                    {personaLabel}
+                    {player.name}
+                  </span>
+                </div>
+
+                {ultraCompact ? (
+                  <span
+                    className={`shrink-0 font-num text-[11px] font-bold leading-none ${scoreColorClass}`}
+                  >
+                    {player.score > 0 ? `+${player.score}` : player.score}
                   </span>
                 ) : (
-                  <span className="text-[10px] leading-tight text-[#8f8064]">
-                    AI 牌手
+                  <span
+                    title={`当前第 ${rank} 名`}
+                    className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-[1px] font-mono-num text-[9px] font-bold leading-none ${
+                      rank === 1 && player.score > 0
+                        ? 'border border-[#e2be76]/70 bg-[#4c3410]/90 text-[#fde68a]'
+                        : 'border border-[#c99c4a]/25 bg-[#121f1a]/80 text-[#bfb090]'
+                    }`}
+                  >
+                    {rank === 1 && player.score > 0 && (
+                      <Crown className="h-2.5 w-2.5 text-[#fde68a]" />
+                    )}
+                    <span>#{rank}</span>
                   </span>
                 )}
-
-                <span
-                  className={`shrink-0 font-num font-bold leading-none ${
-                    compact ? 'text-xs' : 'text-[13px]'
-                  } ${scoreColorClass}`}
-                >
-                  {player.score > 0 ? `+${player.score}` : player.score}
-                </span>
               </div>
+
+              {!ultraCompact && (
+                <div className="mt-0.5 flex items-center justify-between gap-1.5">
+                  {player.isHuman ? (
+                    <span className="inline-flex items-center gap-1 truncate text-[10px] leading-tight text-[#b7a582]">
+                      {onlineSeatInfo ? (
+                        <>
+                          <span
+                            className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
+                              onlineSeatInfo.aiTakeover
+                                ? 'bg-violet-400'
+                                : onlineSeatInfo.connected
+                                  ? 'bg-emerald-400'
+                                  : 'bg-amber-400 animate-pulse'
+                            }`}
+                          />
+                          <span className="truncate">
+                            {onlineSeatInfo.aiTakeover
+                              ? 'AI 托管中'
+                              : !onlineSeatInfo.connected
+                                ? '重连中'
+                                : onlineSeatInfo.isHost
+                                  ? '在线房主'
+                                  : '在线好友'}
+                          </span>
+                        </>
+                      ) : (
+                        <span>真人牌手</span>
+                      )}
+                    </span>
+                  ) : personaLabel ? (
+                    <span
+                      className="truncate text-[10px] leading-tight text-[#b7a582]"
+                      title={personaLabel}
+                    >
+                      {personaLabel}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] leading-tight text-[#8f8064]">
+                      AI 牌手
+                    </span>
+                  )}
+
+                  <span
+                    className={`shrink-0 font-num font-bold leading-none ${
+                      compact ? 'text-xs' : 'text-[13px]'
+                    } ${scoreColorClass}`}
+                  >
+                    {player.score > 0 ? `+${player.score}` : player.score}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -347,7 +371,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             )}
 
           {/* Bottom row: Bid/Trick progress pill + compact hand card fan */}
-          <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-[#c99c4a]/20 pt-1.5">
+          <div className={`${ultraCompact ? 'mt-1 pt-1' : 'mt-1.5 pt-1.5'} flex items-center justify-between gap-1.5 border-t border-[#c99c4a]/20`}>
             {progressBadge}
 
             {!hasForesightCard ? (
@@ -355,7 +379,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                 className="flex items-center gap-1.5 shrink-0"
                 title={`剩余手牌 ${effectiveHandCount} 张`}
               >
-                {visibleBackSlivers > 0 && (
+                {!ultraCompact && visibleBackSlivers > 0 && (
                   <div className="relative flex items-center h-4">
                     {Array.from({ length: visibleBackSlivers }).map((_, idx) => {
                       const mid = (visibleBackSlivers - 1) / 2;

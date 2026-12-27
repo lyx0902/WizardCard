@@ -40,12 +40,45 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     typeof window !== 'undefined' ? window.innerHeight : 900,
   );
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
+  const [armedCardId, setArmedCardId] = useState<string | null>(null);
+  const [touchToastReason, setTouchToastReason] = useState<string | null>(null);
+  const touchStartYRef = useRef<Record<string, number>>({});
+  const toastTimerRef = useRef<number | null>(null);
+
+  const isTouchDevice =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window);
 
   useEffect(() => {
     const onResize = () => setViewportH(window.innerHeight);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // Clear armed touch selection whenever turn ends or hand changes
+  useEffect(() => {
+    if (!isHumanTurnToPlay && !isJugglerPassPending) {
+      setArmedCardId(null);
+    }
+  }, [isHumanTurnToPlay, isJugglerPassPending, humanPlayer.hand.length]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showTouchToast = (msg: string) => {
+    setTouchToastReason(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setTouchToastReason(null);
+    }, 2200);
+  };
 
   useEffect(() => {
     const el = containerRef.current;
@@ -65,11 +98,19 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const foresightActive = isForesightRoundActive(state);
   const renderFaceDown = foresightActive && count > 0;
 
-  // Responsive card dimensions so all 1..22 cards fit cleanly inside viewport
-  const useMediumCards = viewportH < 780 || count > 15;
-  const cardSize: 'md' | 'lg' = useMediumCards ? 'md' : 'lg';
-  const cardW =
-    state.config.cardStyle === 'original'
+  // Responsive card dimensions so all 1..22 cards fit cleanly on desktop AND phone landscape (360..430px tall)
+  const isPhoneLandscape = viewportH < 560;
+  const useMediumCards = !isPhoneLandscape && (viewportH < 780 || count > 15);
+  const cardSize: 'sm' | 'md' | 'lg' = isPhoneLandscape
+    ? 'sm'
+    : useMediumCards
+      ? 'md'
+      : 'lg';
+  const cardW = isPhoneLandscape
+    ? state.config.cardStyle === 'original'
+      ? 60
+      : 64
+    : state.config.cardStyle === 'original'
       ? useMediumCards
         ? 80
         : 98
@@ -77,52 +118,81 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         ? 84
         : 104;
 
-  const availableWidth = Math.max(300, containerWidth - 40);
+  const availableWidth = Math.max(260, containerWidth - (isPhoneLandscape ? 24 : 40));
   let marginLeft = 0;
   if (count > 1) {
-    const preferredStep = count <= 7 ? cardW + 4 : Math.round(cardW * 0.72);
+    const preferredStep = count <= 7 ? cardW + (isPhoneLandscape ? 2 : 4) : Math.round(cardW * 0.72);
     const maxFitStep = (availableWidth - cardW) / (count - 1);
-    const step = Math.max(24, Math.min(preferredStep, maxFitStep));
+    const step = Math.max(isPhoneLandscape ? 18 : 24, Math.min(preferredStep, maxFitStep));
     marginLeft = Math.round(step - cardW);
   }
 
-  const maxFanDeg = count <= 1 ? 0 : Math.min(6, (count - 1) * 0.75);
-  const maxArchPx = count <= 2 ? 0 : Math.min(12, count * 0.75);
+  const maxFanDeg = isPhoneLandscape || count <= 1 ? 0 : Math.min(6, (count - 1) * 0.75);
+  const maxArchPx = isPhoneLandscape || count <= 2 ? 0 : Math.min(12, count * 0.75);
 
-  const hoveredReason =
-    hoveredCardId && isHumanTurnToPlay && !isJugglerPassPending
+  const activeIllegalBanner =
+    touchToastReason ||
+    (hoveredCardId && isHumanTurnToPlay && !isJugglerPassPending
       ? illegalReasons[hoveredCardId] ?? null
-      : null;
+      : null);
+
+  const handleTouchAwareCardClick = (card: Card, isLegal: boolean, disabledReason: string | null) => {
+    if (!isLegal) {
+      if (isTouchDevice && disabledReason) {
+        showTouchToast(disabledReason);
+      }
+      return;
+    }
+
+    // Touch two-tap anti-misclick guard: first tap selects & raises card, second tap plays it
+    if (isTouchDevice && !renderFaceDown) {
+      if (armedCardId !== card.id) {
+        setArmedCardId(card.id);
+        if (onCardHover) onCardHover();
+        return;
+      }
+      setArmedCardId(null);
+    }
+
+    onCardClick(card);
+  };
 
   return (
     <div
       ref={containerRef}
-      className="relative flex w-full flex-col items-center justify-end px-4 pb-3 pt-0.5 select-none"
+      className={`relative flex w-full flex-col items-center justify-end select-none safe-area-x ${
+        isPhoneLandscape ? 'pb-1.5 pt-0' : 'px-4 pb-3 pt-0.5'
+      }`}
     >
-      {/* Contextual Gilded Action Banners (Foresight / Juggler / Illegal Reason Hover) */}
-      <div className="mb-1.5 flex min-h-[24px] items-center justify-center">
+      {/* Contextual Gilded Action Banners (Foresight / Juggler / Armed Touch / Illegal Reason) */}
+      <div className={`${isPhoneLandscape ? 'mb-0.5 min-h-[20px]' : 'mb-1.5 min-h-[24px]'} flex items-center justify-center`}>
         {isJugglerPassPending ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/75 bg-gradient-to-r from-[#4b1d5a]/95 via-[#5d2648]/95 to-[#6b3b0f]/95 px-3.5 py-1 text-xs font-bold text-amber-100 shadow-[0_4px_16px_rgba(0,0,0,0.55)]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/75 bg-gradient-to-r from-[#4b1d5a]/95 via-[#5d2648]/95 to-[#6b3b0f]/95 px-3 py-0.5 text-[11px] sm:text-xs font-bold text-amber-100 shadow-[0_4px_16px_rgba(0,0,0,0.55)]">
             <SpecialCrest kind="juggler" size={14} />
             <ArrowLeftRight className="h-3.5 w-3.5 text-violet-200" />
-            <span>杂耍者生效：请选择 1 张手牌暗传给左手边玩家</span>
+            <span>杂耍者生效：请{isTouchDevice ? '双击选定' : '选择'} 1 张手牌暗传给左手边玩家</span>
           </div>
         ) : renderFaceDown ? (
           isHumanTurnToPlay ? (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/85 bg-[#47300d]/95 px-3.5 py-1 text-xs font-bold text-[#fff4d4] shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/85 bg-[#47300d]/95 px-3 py-0.5 text-[11px] sm:text-xs font-bold text-[#fff4d4] shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
               <Sparkles className="h-3.5 w-3.5 text-[#fde68a]" />
               <span>预见模式 · 点击打出你的盲牌</span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e2be76]/70 bg-[#251a0d]/92 px-3.5 py-1 text-xs font-semibold text-[#f5dfab] shadow-md">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e2be76]/70 bg-[#251a0d]/92 px-3 py-0.5 text-[11px] sm:text-xs font-semibold text-[#f5dfab] shadow-md">
               <EyeOff className="h-3.5 w-3.5 text-[#e2be76]" />
               <span>预见模式 · 首轮盲牌：请根据对手明牌预测墩数</span>
             </div>
           )
-        ) : hoveredReason ? (
+        ) : activeIllegalBanner ? (
           <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/70 bg-rose-950/92 px-3 py-0.5 text-[11px] font-semibold text-rose-100 shadow-md">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-rose-300" />
-            <span>{hoveredReason}</span>
+            <span>{activeIllegalBanner}</span>
+          </div>
+        ) : isTouchDevice && armedCardId && (isHumanTurnToPlay || isJugglerPassPending) ? (
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#f5dfab]/80 bg-[#1a483a]/95 px-3 py-0.5 text-[11px] font-bold text-[#fff4d4] shadow-md">
+            <Sparkles className="h-3 w-3 text-[#fde68a]" />
+            <span>再点一次该牌（或向上滑动）确认打出</span>
           </div>
         ) : null}
       </div>
@@ -130,15 +200,19 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       {/* Fanned Hand Container */}
       <div
         className={`relative flex items-end justify-center w-full ${
-          viewportH < 740 ? 'min-h-[118px]' : 'min-h-[132px]'
+          isPhoneLandscape
+            ? 'min-h-[82px]'
+            : viewportH < 740
+              ? 'min-h-[118px]'
+              : 'min-h-[132px]'
         }`}
       >
         {count === 0 ? (
-          <div className="flex h-[108px] items-center justify-center rounded-xl border border-dashed border-[#c99c4a]/40 bg-[#081d17]/70 px-6 text-xs font-medium text-[#d1c4a6]">
+          <div className={`flex items-center justify-center rounded-xl border border-dashed border-[#c99c4a]/40 bg-[#081d17]/70 px-6 text-xs font-medium text-[#d1c4a6] ${isPhoneLandscape ? 'h-[76px]' : 'h-[108px]'}`}>
             本轮手牌已全部打出
           </div>
         ) : (
-          <div className="flex items-end justify-center pb-1">
+          <div className="flex items-end justify-center pb-0.5">
             {hand.map((card, idx) => {
               const t = count === 1 ? 0 : (idx / (count - 1)) * 2 - 1; // -1..+1
               const rotateDeg = Number((t * maxFanDeg).toFixed(2));
@@ -163,8 +237,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                 card.kind === 'number' &&
                 card.suit === state.trumpSuit;
 
-              const isSelected = selectedCardId === card.id;
-              const isHovered = hoveredCardId === card.id;
+              const isSelected = selectedCardId === card.id || armedCardId === card.id;
+              const isHovered = !isTouchDevice && hoveredCardId === card.id;
               const canInteract = isJugglerPassPending || isHumanTurnToPlay;
 
               return (
@@ -174,7 +248,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                   initial={{ opacity: 0, y: 24, scale: 0.9 }}
                   animate={{
                     opacity: 1,
-                    y: isSelected ? archY - 12 : isHovered && !isDisabled ? archY - 8 : archY,
+                    y: isSelected
+                      ? archY - (isPhoneLandscape ? 14 : 16)
+                      : isHovered && !isDisabled
+                        ? archY - 8
+                        : archY,
                     rotate: isHovered || isSelected ? 0 : rotateDeg,
                     scale: 1,
                   }}
@@ -189,11 +267,34 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                     transformOrigin: 'bottom center',
                   }}
                   onMouseEnter={() => {
+                    if (isTouchDevice) return;
                     setHoveredCardId(card.id);
                     if (onCardHover) onCardHover();
                   }}
                   onMouseLeave={() => {
+                    if (isTouchDevice) return;
                     setHoveredCardId((prev) => (prev === card.id ? null : prev));
+                  }}
+                  onTouchStart={(e) => {
+                    if (e.touches[0]) {
+                      touchStartYRef.current[card.id] = e.touches[0].clientY;
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    const startY = touchStartYRef.current[card.id];
+                    delete touchStartYRef.current[card.id];
+                    const endY = e.changedTouches[0]?.clientY;
+                    if (
+                      canInteract &&
+                      isLegal &&
+                      startY !== undefined &&
+                      endY !== undefined &&
+                      startY - endY > 36
+                    ) {
+                      e.preventDefault();
+                      setArmedCardId(null);
+                      onCardClick(card);
+                    }
                   }}
                   className="relative shrink-0"
                 >
@@ -210,7 +311,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                     isWinning={
                       isJugglerPassPending || (renderFaceDown && isHumanTurnToPlay)
                     }
-                    onClick={canInteract ? () => onCardClick(card) : undefined}
+                    onClick={
+                      canInteract
+                        ? () => handleTouchAwareCardClick(card, isLegal, disabledReason)
+                        : undefined
+                    }
                     className={
                       !canInteract && !isSelected
                         ? 'transition-transform duration-150'

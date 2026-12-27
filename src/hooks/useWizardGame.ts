@@ -250,6 +250,27 @@ export function useWizardGame() {
     }
   }, []);
 
+  // Mobile foreground / network reconnect sync (recovers cleanly after switching to WeChat or locking phone)
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const handleForegroundResync = () => {
+      if (document.visibilityState === 'visible' && onlineModeRef.current) {
+        roomControllerRef.current?.requestResync();
+      }
+    };
+    const handleNetworkBack = () => {
+      if (onlineModeRef.current) {
+        roomControllerRef.current?.requestResync();
+      }
+    };
+    document.addEventListener('visibilitychange', handleForegroundResync);
+    window.addEventListener('online', handleNetworkBack);
+    return () => {
+      document.removeEventListener('visibilitychange', handleForegroundResync);
+      window.removeEventListener('online', handleNetworkBack);
+    };
+  }, []);
+
   // Hydrate persisted profile and active game on mount
   useEffect(() => {
     let active = true;
@@ -467,6 +488,11 @@ export function useWizardGame() {
     root.classList.add('theme-switching');
     root.dataset.uiTheme = uiTheme;
     root.classList.toggle('theme-azure', uiTheme === 'azure');
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', uiTheme === 'azure' ? '#eef5fd' : '#091c18');
+    }
 
     const styleId = 'wizard-azure-theme-sheet';
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;

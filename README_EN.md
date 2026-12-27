@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>Complete Desktop &amp; Online Multiplayer Edition of the Wizard Trick-Taking Card Game (BGA + AMIGO + 25th Anniversary)</strong></p>
   <p>60 Authentic Original AMIGO Cards, 7 Anniversary Special Cards, 6 Strategic AI Personas (ISMCTS), GitHub Pages Web Play &amp; Zero-Server Supabase Realtime Multiplayer, Dual UI Themes, 68-Card Collector Gallery &amp; Portable .exe</p>
-  <p>v1.1.0 | <a href="LICENSE">MIT License</a> | Electron Desktop &amp; GitHub Pages Web | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
+  <p>v1.2.0 | <a href="LICENSE">MIT License</a> | Windows Desktop · Android APK · Offline PWA | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
   <p><a href="README.md">简体中文</a> | <strong>English</strong></p>
   <p>
     <a href="#interface-preview">Interface Preview</a> |
@@ -111,7 +111,8 @@
   - Zero-flicker top-bar toggle between **Azure Minimalist** (light blue &amp; white) and **Emerald Classic** (dark emerald baize, walnut &amp; antique brass).
   - Ships with all **61 enhanced `218×360` original 1996 AMIGO cards &amp; card back**, plus **Illustrated** and **BGA Classic** high-contrast card styles.
   - Dedicated **Card Gallery** modal showcasing all 68 cards with category filtering and a 1:1 high-res zoom lightbox.
-- **Zero-Server Online Multiplayer (GitHub Pages Web × Desktop `.exe` Cross-Play)**: Built on **Supabase Realtime (Broadcast + Presence)** with zero backend server or cloud IP required. Create 3–6 player friend rooms with instant AI backfill, share a 6-character code or GitHub Pages invite link, protect every player's hand with **WebCrypto ECDH P-256 + AES-GCM end-to-end encryption**, and rely on reconnect tokens, host-toggled **temporary AI takeover**, round-ready sync, quick chat bubbles, plus a zero-config local multi-tab loopback mode.
+- **Zero-Server Online Multiplayer (Windows `.exe` × Android `.apk` × Web Cross-Play)**: Built on **Supabase Realtime (Broadcast + Presence)** with zero backend server or cloud IP required. Create 3–6 player friend rooms with instant AI backfill, share a 6-character code or GitHub Pages invite link, protect every player's hand with **WebCrypto ECDH P-256 + AES-GCM end-to-end encryption**, and rely on reconnect tokens, mobile foreground auto-resync, host-toggled **temporary AI takeover**, round-ready sync, quick chat bubbles, plus a zero-config local multi-tab loopback mode.
+- **Mobile Landscape Ergonomics × Offline PWA × Native Android `.apk`**: Compact landscape tabletop & safe-area layout tailored for phones, two-tap anti-misclick & swipe-up card play on touch screens, installable offline-first **PWA** across Android/iOS/HarmonyOS browsers, and a native landscape **Capacitor Android `.apk`** with immersive fullscreen bars and hardware back-button support.
 - **Tactile Tabletop Polish & Offline Persistence**: Real-time BGA overbid/underbid balance pill, Last Trick viewer, scrollable action feed, Truth Pad ledger & score chart, 12 unlockable achievements, zero-dependency **Web Audio API procedural sound effects** (16 Foley & arcane cues), and atomic JSON auto-save resume.
 
 ---
@@ -147,19 +148,21 @@ Measured with Vitest across unit tests, a 120-game multi-variant stress suite, a
 
 ## Quick Start & Development
 
-### Option 1: Play Instantly in Browser (GitHub Pages + Online Friend Rooms)
+### Option 1: Play Instantly in Browser & Install Offline PWA (Android / iOS / HarmonyOS)
 
-Open the static web build at **https://lyx0902.github.io/WizardCard/**—zero downloads needed for solo play or joining friends' rooms.
+Open the static web build at **https://lyx0902.github.io/WizardCard/**—zero downloads needed for solo play or joining friends' rooms. On mobile browsers, tap **Add to Home Screen** to install as a fullscreen offline-capable PWA.
 
 - **Enable Zero-Backend Cross-Network Rooms (3 Steps, No Server / No Cloud IP)**:
   1. Create a free [Supabase](https://supabase.com) project (no database tables needed—only Realtime Broadcast + Presence).
   2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Secrets and variables → Actions → Variables** (or enter them directly in the in-app **Multiplayer → Configure Supabase** panel).
-  3. Run the `Deploy Web Edition to GitHub Pages` workflow. Friends who open your copied invite link from desktop `.exe` or web join your table immediately.
+  3. Run the `Deploy Web Edition to GitHub Pages` workflow. Friends who open your copied invite link from Windows `.exe`, Android `.apk`, or web join your table immediately.
   - **Free Plan Capacity**: Supabase Free includes **2M Realtime messages/month**, **200 peak concurrent connections**, and **5 GB egress/month** (~**140–200 full 4-human 15-round games/month**, or **500+ games** with 2 humans + 2 AIs; projects auto-pause after 7 days of inactivity and can be restored anytime from the dashboard).
 
-### Option 2: Windows Portable & Unpacked Desktop Executables
+### Option 2: Windows Desktop & Native Android Packages
 
-Download **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.1.0-win-x64-unpacked.zip`** (instant-launch) from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest)—runs 100% offline solo and cross-plays seamlessly with GitHub Pages web friends.
+Download pre-built binaries directly from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) (all support both offline solo and online cross-play):
+- **Windows x64**: **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.2.0-win-x64-unpacked.zip`** (instant-launch).
+- **Android**: **`WizardCard-v1.2.0-android.apk`** (~8–10 MB landscape immersive native APK).
 
 ### Option 3: Build, Test &amp; Package from Source
 
@@ -201,7 +204,8 @@ npm run package:win
 | `src/audio/soundEngine.ts` | Zero-dependency procedural Web Audio API tabletop & arcane SFX synthesizer (16 cues) |
 | `src/storage/persistence.ts` | Profile statistics, 12 achievements, match history & active-game resume (Electron IPC + localStorage fallback) |
 | `electron/` | Main process (`main.ts`: single-instance lock, atomic `.tmp` JSON writes, strict navigation guard) & context-isolated `preload.ts` |
-| `public/assets/` | 61 enhanced original 1996 AMIGO cards & card back (`original/*.webp`), painted special cards (`cards/*.jpg`), portraits (`avatars/*.jpg`), and app icon |
+| `android/` & `capacitor.config.ts` | Capacitor Android native landscape wrapper (`sensorLandscape`, immersive bars, hardware back-button navigation, adaptive launcher icons & automated CI APK builds) |
+| `public/` | 61 enhanced original 1996 AMIGO cards & card back (`assets/original/*.webp`), painted special cards, portraits, PWA manifest (`manifest.webmanifest`) & offline service worker (`sw.js`) |
 
 ### 2. 25th Anniversary Special Cards Exact Rulings
 

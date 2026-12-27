@@ -1,0 +1,28 @@
+{
+  "name": "WizardCard · 巫师牌",
+  "short_name": "巫师牌",
+  "description": "完整复刻 BoardGameArena & AMIGO 官方规则与 25 周年纪念扩展的离线单机与好友联机巫师牌",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "landscape",
+  "background_color": "#eef5fd",
+  "theme_color": "#2563eb",
+  "lang": "zh-CN",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -86,7 +86,9 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
     () => Array.from({ length: cardsDealt + 1 }, (_, i) => i),
     [cardsDealt],
   );
-  const compactGrid = cardsDealt > 12;
+  const isShortScreen =
+    typeof window !== 'undefined' ? window.innerHeight < 560 : false;
+  const compactGrid = cardsDealt > 12 || isShortScreen;
 
   return (
     <motion.div
@@ -94,7 +96,9 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.97 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="w-full rounded-xl walnut-surface brass-frame px-4 py-3 text-[#f5ecd7] shadow-[0_14px_38px_rgba(0,0,0,0.68)]"
+      className={`w-full rounded-xl walnut-surface brass-frame text-[#f5ecd7] shadow-[0_14px_38px_rgba(0,0,0,0.68)] ${
+        isShortScreen ? 'px-3 py-2' : 'px-4 py-3'
+      }`}
     >
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,8 +150,8 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
         </div>
       </div>
 
-      {/* Earlier Bids Strip (Open Bidding Mode) */}
-      {isOpen && state.biddingOrder.length > 0 && (
+      {/* Earlier Bids Strip (hidden on short phone landscape so overlay stays sleek above hand) */}
+      {!isShortScreen && isOpen && state.biddingOrder.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#c99c4a]/22 bg-[#0b1f1a]/75 px-2.5 py-1.5 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
             {state.biddingOrder.map((pid) => {

@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>完整复刻 BoardGameArena &amp; AMIGO 官方规则与 25 周年纪念扩展的桌面单机 &amp; 好友联机巫师牌</strong></p>
   <p>原版 60 张实绘卡面、25 周年 7 张特殊牌、六大策略 AI（ISMCTS）、GitHub Pages 网页直玩 &amp; Supabase 零后端好友联机、浅蓝极简 / 翡翠典藏双主题瞬切、全 68 张卡牌图鉴、单文件 .exe 开箱即玩</p>
-  <p>v1.1.0 | <a href="LICENSE">MIT License</a> | Electron 桌面版 &amp; GitHub Pages 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
+  <p>v1.2.0 | <a href="LICENSE">MIT License</a> | Windows 桌面版 · Android APK · PWA 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
   <p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
@@ -111,7 +111,8 @@
   - 顶部一键无闪烁切换 **「浅蓝极简」** 与 **「翡翠典藏」** 两大页面视觉底座。
   - 内置经过 `218×360` 高清插值与锐化优化的 **61 张 AMIGO 1996 原版实绘卡面与裂纹石卡背**，并可随时切换 **「典藏重绘版」** 与 **「BGA 极清竞技版」**。
   - 独立 **卡牌图鉴** 窗口展示全部 68 张卡面，支持分类筛选与 1:1 高清放大翻页。
-- **零后端好友共享联机（GitHub Pages 网页版 × 桌面 `.exe` 互通）**：基于 **Supabase Realtime（Broadcast + Presence）** 实现无需自建云主机与公网 IP 的 3–6 人实时约局（空位自动由 AI 补齐）；房主生成 6 位房间码与 GitHub Pages 邀请链接，好友浏览器点开即入座；内置 **WebCrypto ECDH + AES-GCM 端到端手牌加密**（防抓包偷牌）、断线令牌无缝重连、离线 **AI 临时托管**、多端轮末就绪倒计时与快捷互动气泡，并附带免配置的「本机多标签回路」用于本地体验。
+- **零后端好友共享联机（Windows `.exe` × Android `.apk` × 网页端全端互通）**：基于 **Supabase Realtime（Broadcast + Presence）** 实现无需自建云主机与公网 IP 的 3–6 人实时约局（空位自动由 AI 补齐）；房主生成 6 位房间码与 GitHub Pages 邀请链接，好友浏览器或手机 App 点开即入座；内置 **WebCrypto ECDH + AES-GCM 端到端手牌加密**（防抓包偷牌）、断线令牌无缝重连与切屏回前台自动同步、离线 **AI 临时托管**、多端轮末就绪倒计时与快捷互动气泡，并附带免配置的「本机多标签回路」用于本地体验。
+- **移动端横屏适配 × 离线 PWA × Android 原生 `.apk`**：针对手机横屏专门优化紧凑牌桌、安全区适配与**触屏两段防误触 / 上滑快出**交互；内置 PWA 离线缓存，安卓、iOS、鸿蒙手机浏览器均可「添加到主屏幕」离线全屏游玩；同步基于 **Capacitor** 提供横屏沉浸式 Android `.apk` 安装包（含物理返回键适配）。
 - **桌面级视听与持久化体验**：内置实时总叫分超/欠叫提示条、上一墩回看、实时对局实录、真理之书记分簿与积分走势图、12 项生涯荣誉成就、零外部音频依赖的 **Web Audio API 程序化桌面音效**（洗牌、发牌、落牌、巫师奥术、小丑铃音、巨龙咆哮、仙女闪烁、炸弹爆破等），以及 Electron 原子写入自动存档与断点续玩。
 
 ---
@@ -147,19 +148,21 @@
 
 ## 快速启动与构建
 
-### 方式一：浏览器零安装在线直玩 & 邀请好友联机
+### 方式一：浏览器零安装在线直玩 & 手机 PWA 离线安装（Android / iOS / 鸿蒙通用）
 
-直接访问 GitHub Pages 静态网页版：**https://lyx0902.github.io/WizardCard/**（支持电脑与手机浏览器零下载单机或联机）。
+直接访问 GitHub Pages 静态网页版：**https://lyx0902.github.io/WizardCard/**（支持电脑与手机横屏零下载单机或联机；在手机浏览器中点击「添加到主屏幕」即可像原生 App 一样离线全屏运行）。
 
 - **启用零后端跨网联机（3 步，无需服务器与公网 IP）**：
   1. 在 [Supabase](https://supabase.com) 免费创建一个项目（无需建表，仅使用自带的 Realtime Broadcast + Presence）。
   2. 在本仓库 **Settings → Secrets and variables → Actions → Variables** 中新增 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`（或在应用内「好友联机 → 配置 Supabase」直接填入保存）。
-  3. 重新触发一次 `Deploy Web Edition to GitHub Pages` 工作流，之后你在 Windows `.exe` 或网页端建房复制邀请链接发给微信/QQ 好友，对方点开即可跨网同桌开黑。
+  3. 重新触发一次 `Deploy Web Edition to GitHub Pages` 工作流，之后你在 Windows `.exe`、Android `.apk` 或网页端建房复制邀请链接发给微信/QQ 好友，对方点开即可跨网同桌开黑。
   - **免费额度参考**：Supabase Free Plan 每月包含 **200 万条 Realtime 消息**、**200 峰值并发连接**与 **5 GB 出站流量**（折合约 **140–200 局** 4 人 15 轮全真人满局，或 **500+ 局** 2 真人 + 2 AI 对局；超额不扣费，连续 7 天无活动会自动休眠，在控制台点一下 Restore 即可恢复）。
 
-### 方式二：Windows 单文件便携版（离线单机 & 跨端联机）
+### 方式二：Windows 桌面版 & Android 原生安装包
 
-无需安装 Node.js 或任何运行时环境，前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 下载单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.1.0-win-x64-unpacked.zip`**，双击即可启动完整桌面版，且支持直接建房与 GitHub Pages 网页好友互通。
+前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 直接下载对应平台产物（均已自动接入在线联机通道，且支持纯离线单机）：
+- **Windows x64**：单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.2.0-win-x64-unpacked.zip`**。
+- **Android（及鸿蒙 4 及以下）**：原生横屏沉浸式安装包 **`WizardCard-v1.2.0-android.apk`**（约 8–10 MB），下载安装即玩。
 
 ### 方式三：开发者从源码运行、测试与重新打包
 
@@ -201,7 +204,8 @@ npm run package:win
 | `src/audio/soundEngine.ts` | 零外部音频文件的 Web Audio API 程序化桌面 Foley 与奥术音效合成器（16 种情景音效） |
 | `src/storage/persistence.ts` | 生涯统计、12 项成就判定、对局历史与断点自动存档持久化（Electron IPC / Web localStorage 双适配） |
 | `electron/` | Electron 主进程（`main.ts`：单实例锁、原子 `.tmp` 落盘、安全导航白名单）与受限预加载桥（`preload.ts`） |
-| `public/assets/` | 61 张高清优化 AMIGO 1996 原版卡面与卡背（`original/*.webp`）、典藏/25 周年原画（`cards/*.jpg`）、AI 肖像（`avatars/*.jpg`）与应用图标 |
+| `android/` & `capacitor.config.ts` | Capacitor Android 原生横屏壳工程（`sensorLandscape`、沉浸式系统栏、物理返回键适配、自适应桌面图标与 CI 自动签名发版） |
+| `public/` | 61 张高清优化 AMIGO 1996 原版卡面与卡背（`assets/original/*.webp`）、典藏/25 周年原画、AI 肖像、PWA 清单（`manifest.webmanifest`）与离线 Service Worker（`sw.js`） |
 
 ### 2. 25 周年纪念扩展 7 张特殊牌精确裁定表
 

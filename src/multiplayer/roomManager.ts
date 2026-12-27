@@ -749,6 +749,37 @@ export class OnlineRoomController {
     }
   }
 
+  /**
+   * Called when a mobile browser / Capacitor WebView returns from background
+   * (e.g., switching back from WeChat or unlocking screen) to immediately resync room state.
+   */
+  requestResync(): void {
+    if (this.disposed || !this.role || !this.transport) return;
+
+    if (this.role === 'host' && this.snapshot) {
+      void this.transport.send({ type: 'ROOM_SNAPSHOT', snapshot: this.snapshot });
+      if (this.fullGameState) {
+        void this.broadcastGameStateToAll();
+      }
+      return;
+    }
+
+    if (this.role === 'guest' && this.localPlayerId) {
+      void this.transport.send({
+        type: 'HEARTBEAT',
+        senderId: this.localPlayerId,
+        role: 'guest',
+        sentAt: Date.now(),
+      });
+      void this.transport.send({
+        type: 'SYNC_REQUEST',
+        playerId: this.localPlayerId,
+        clientId: this.clientId,
+        publicKeyJwk: this.ecdhPair?.publicKeyJwk,
+      });
+    }
+  }
+
   async leaveRoom(notifyRemote = true): Promise<void> {
     this.disposed = true;
     this.clearHostTimers();

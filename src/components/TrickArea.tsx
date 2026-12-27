@@ -161,11 +161,12 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
     state.config.jesterThenWizardSetsSuit,
   ]);
 
-  // Responsive played-card size so 3..6 players never clip or overlap at 1024x680..1920x1080
-  const useSmallTrickCards = viewportH < 860 || playerCount >= 5;
+  // Responsive played-card size so 3..6 players never clip or overlap on desktop OR phone landscape (360..430px tall)
+  const isPhoneLandscape = viewportH < 560;
+  const useSmallTrickCards = isPhoneLandscape || viewportH < 860 || playerCount >= 5;
   const trickCardSize: 'sm' | 'md' = useSmallTrickCards ? 'sm' : 'md';
-  const cardWidthPx = useSmallTrickCards ? 64 : 84;
-  const cardTotalHeightPx = useSmallTrickCards ? 116 : 146;
+  const cardWidthPx = isPhoneLandscape ? 54 : useSmallTrickCards ? 64 : 84;
+  const cardTotalHeightPx = isPhoneLandscape ? 66 : useSmallTrickCards ? 116 : 146;
 
   // BGA Bid-Balance computation
   const submittedIds = state.hiddenBidSubmittedIds ?? Object.keys(state.bidsSubmitted);
@@ -220,6 +221,45 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* ==================== TOP-LEFT TRUMP PEDESTAL ==================== */}
+      {isPhoneLandscape ? (
+        <div className="pointer-events-auto absolute top-1 left-2 z-20 flex items-center gap-1.5 rounded-full walnut-surface brass-frame px-2.5 py-1 text-[10px]">
+          <span className="font-semibold text-[#d9c396] whitespace-nowrap">王牌</span>
+          {state.trumpSuit ? (
+            <span
+              data-suit-pill="true"
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-bold text-[#faf3e2] whitespace-nowrap"
+              style={{
+                borderColor: `${SUIT_META[state.trumpSuit].colorHex}99`,
+                backgroundColor: `${SUIT_META[state.trumpSuit].darkHex}cc`,
+              }}
+            >
+              <SuitCrest suit={state.trumpSuit} size={10} className="text-white shrink-0" />
+              <span>{SUIT_META[state.trumpSuit].nameZh}</span>
+              {state.trumpCard?.kind === 'number' && (
+                <span className="font-mono-num opacity-90">{state.trumpCard.rank}</span>
+              )}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/35 bg-[#122620]/90 px-2 py-0.5 font-semibold text-[#d6c7a7] whitespace-nowrap">
+              <NoTrumpCrest size={10} />
+              <span>无王牌</span>
+            </span>
+          )}
+          {(state.phase === 'playing' || state.phase === 'trick_resolve') && (
+            <>
+              <span aria-hidden="true" className="h-3 w-px bg-[#c99c4a]/40" />
+              {state.ledSuit ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-[#f5dfab] whitespace-nowrap">
+                  <SuitCrest suit={state.ledSuit} size={10} />
+                  <span>领 {SUIT_META[state.ledSuit].raceZh}</span>
+                </span>
+              ) : (
+                <span className="font-medium text-[#d6c7a7] whitespace-nowrap">自由出牌</span>
+              )}
+            </>
+          )}
+        </div>
+      ) : (
       <div className="pointer-events-auto absolute top-2 left-2.5 z-20 flex flex-col items-center rounded-xl walnut-surface brass-frame px-2.5 py-1.5 min-w-[106px]">
         <span className="mb-1 text-[10px] font-semibold tracking-wider text-[#d9c396]">
           本轮王牌
@@ -294,13 +334,25 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           </div>
         ) : null}
       </div>
+      )}
 
-      {/* ==================== TOP-CENTER ROUND & BGA BID-BALANCE PILL ==================== */}
-      <div className="pointer-events-auto absolute top-2 left-1/2 z-20 -translate-x-1/2 max-w-[calc(100%-240px)]">
-        <div className="flex items-center gap-2 rounded-full walnut-surface brass-frame px-3.5 py-1.5 text-xs text-[#f4ead4]">
+      {/* ==================== ROUND & BGA BID-BALANCE PILL ==================== */}
+      <div
+        className={
+          isPhoneLandscape
+            ? 'pointer-events-auto absolute top-1 right-2 z-20'
+            : 'pointer-events-auto absolute top-2 left-1/2 z-20 -translate-x-1/2 max-w-[calc(100%-240px)]'
+        }
+      >
+        <div
+          className={`flex items-center rounded-full walnut-surface brass-frame text-[#f4ead4] ${
+            isPhoneLandscape ? 'gap-1.5 px-2.5 py-1 text-[10px]' : 'gap-2 px-3.5 py-1.5 text-xs'
+          }`}
+        >
           <span className="font-mono-num font-semibold tracking-tight whitespace-nowrap text-[#f5dfab]">
-            第 {state.roundIndex + 1}/{state.roundSchedule.length} 轮 ·{' '}
-            {cardsDealt} 张 · 第 {state.trickNumber} 墩
+            {isPhoneLandscape
+              ? `R${state.roundIndex + 1}/${state.roundSchedule.length} · ${cardsDealt}张 · 墩${state.trickNumber}`
+              : `第 ${state.roundIndex + 1}/${state.roundSchedule.length} 轮 · ${cardsDealt} 张 · 第 ${state.trickNumber} 墩`}
           </span>
 
           <span
@@ -368,7 +420,13 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
       </div>
 
       {/* ==================== CENTER BRASS COMPASS RING & PLAYED TRICK ARENA ==================== */}
-      <div className="absolute top-[56%] left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center w-[360px] h-[256px] sm:w-[430px] sm:h-[284px] lg:w-[496px] lg:h-[328px]">
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center ${
+          isPhoneLandscape
+            ? 'top-[69%] w-[260px] h-[132px] scale-[0.64]'
+            : 'top-[56%] w-[360px] h-[256px] sm:w-[430px] sm:h-[284px] lg:w-[496px] lg:h-[328px]'
+        }`}
+      >
         {/* Etched Brass Compass-Rose Ring on Emerald Baize */}
         <svg
           viewBox="0 0 320 320"
@@ -449,8 +507,8 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           />
         </svg>
 
-        {/* Led Suit Status Indicator at top edge of compass ring */}
-        {(state.phase === 'playing' || state.phase === 'trick_resolve') && (
+        {/* Led Suit Status Indicator at top edge of compass ring (merged into top-left pill on phoneLandscape) */}
+        {!isPhoneLandscape && (state.phase === 'playing' || state.phase === 'trick_resolve') && (
           <div className="pointer-events-auto absolute -top-2 left-1/2 z-20 -translate-x-1/2">
             {state.ledSuit ? (
               <div

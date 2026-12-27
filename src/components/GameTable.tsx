@@ -196,12 +196,23 @@ export const GameTable: React.FC<GameTableProps> = ({
       ? window.innerWidth < 1200 || window.innerHeight < 760
       : false,
   );
+  const [phoneLandscape, setPhoneLandscape] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerHeight < 560 : false,
+  );
+  const [isPortraitPhone, setIsPortraitPhone] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.innerWidth < 680 && window.innerHeight > window.innerWidth
+      : false,
+  );
+  const [portraitTipDismissed, setPortraitTipDismissed] = useState<boolean>(false);
 
   useEffect(() => {
     const onResize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       setViewportCompact(w < 1200 || h < 760);
+      setPhoneLandscape(h < 560);
+      setIsPortraitPhone(w < 680 && h > w);
       if (w < 1280) {
         setSidePanelOpen(false);
       }
@@ -519,8 +530,12 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col baize-surface relative text-[#f4ecd8]">
-      {/* ==================== TOP WALNUT TOOLBAR (h-12) ==================== */}
-      <header className="h-12 shrink-0 walnut-surface border-b border-[#c99c4a]/40 px-2.5 sm:px-3.5 flex items-center justify-between gap-2 z-30">
+      {/* ==================== TOP WALNUT TOOLBAR ==================== */}
+      <header
+        className={`${
+          phoneLandscape ? 'h-9 px-2' : 'h-12 px-2.5 sm:px-3.5'
+        } shrink-0 walnut-surface border-b border-[#c99c4a]/40 flex items-center justify-between gap-1.5 sm:gap-2 z-30 safe-area-x`}
+      >
         {/* Left: Brand + Back to Lobby + Variant Badges */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0">
@@ -589,15 +604,19 @@ export const GameTable: React.FC<GameTableProps> = ({
         </div>
 
         {/* Right: Compact Icon-with-Label Controls */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div
+          className={`flex items-center gap-1 shrink-0 ${
+            phoneLandscape ? 'overflow-x-auto no-scrollbar max-w-[66vw]' : ''
+          }`}
+        >
           <button
             type="button"
             onClick={onOpenTruthPad}
             title="打开真理之书记分簿 (快捷键 Tab)"
-            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/40 bg-[#172e26] px-2 py-1 text-[11px] font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#204236]"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/40 bg-[#172e26] px-2 py-1 text-[11px] font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#204236]"
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            <span>真理之书</span>
+            <span>{phoneLandscape ? '记分' : '真理之书'}</span>
             <span className="hidden xl:inline font-mono-num text-[9px] text-[#c7b38b]">
               (Tab)
             </span>
@@ -607,27 +626,27 @@ export const GameTable: React.FC<GameTableProps> = ({
             type="button"
             onClick={onOpenCardGallery}
             title="浏览全部 60 张 AMIGO 原版卡面与 25 周年扩展卡牌"
-            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             <Layers className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-            <span className="hidden md:inline">卡牌图鉴</span>
+            {!phoneLandscape && <span className="hidden md:inline">卡牌图鉴</span>}
           </button>
 
           <button
             type="button"
             onClick={onOpenRulesCodex}
             title="查阅完整规则与特殊牌图鉴"
-            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             <BookMarked className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-            <span className="hidden md:inline">规则图鉴</span>
+            {!phoneLandscape && <span className="hidden md:inline">规则图鉴</span>}
           </button>
 
           <button
             type="button"
             onClick={onToggleUiTheme}
             title="切换页面主题风格（浅蓝极简 / 翡翠典藏）"
-            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             {uiTheme === 'azure' ? (
               <>
@@ -646,7 +665,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             type="button"
             onClick={onToggleCardStyle}
             title="切换牌面风格（原版 AMIGO / 典藏重绘 / BGA 极清）"
-            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             {state.config.cardStyle === 'original' ? (
               <>
@@ -670,26 +689,26 @@ export const GameTable: React.FC<GameTableProps> = ({
             type="button"
             onClick={onCycleAiSpeed}
             title="切换 AI 行动速度（快 / 中 / 慢）"
-            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             <Gauge className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
             <span>{AI_SPEED_LABEL[state.config.aiSpeed]}</span>
           </button>
 
           {onlineContext ? (
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setChatMenuOpen((v) => !v)}
                 title="发送快捷牌桌气泡给好友"
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                   chatMenuOpen
                     ? 'border-[#e2be76]/80 bg-[#2b2011] text-[#fff4d4]'
                     : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8] hover:border-[#e2be76] hover:bg-[#291d14]'
                 }`}
               >
                 <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-                <span className="hidden sm:inline">气泡</span>
+                {!phoneLandscape && <span className="hidden sm:inline">气泡</span>}
               </button>
 
               {chatMenuOpen && (
@@ -720,14 +739,14 @@ export const GameTable: React.FC<GameTableProps> = ({
               type="button"
               onClick={onToggleAiThoughts}
               title="切换 AI 决策思考透视"
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                 state.config.showAiThoughts
                   ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
                   : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#cbbba0] hover:border-[#e2be76] hover:bg-[#291d14]'
               }`}
             >
               <BrainCircuit className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">AI透视</span>
+              {!phoneLandscape && <span className="hidden sm:inline">AI透视</span>}
             </button>
           )}
 
@@ -735,7 +754,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             type="button"
             onClick={onToggleSound}
             title={soundEnabled ? '静音' : '开启音效'}
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+            className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
               soundEnabled
                 ? 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8] hover:border-[#e2be76] hover:bg-[#291d14]'
                 : 'border-rose-500/45 bg-rose-950/60 text-rose-200 hover:border-rose-400'
@@ -746,14 +765,14 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : (
               <VolumeX className="h-3.5 w-3.5 shrink-0" />
             )}
-            <span className="hidden md:inline">音效</span>
+            {!phoneLandscape && <span className="hidden md:inline">音效</span>}
           </button>
 
           <button
             type="button"
             onClick={() => setSidePanelOpen((v) => !v)}
             title="开关右侧实况面板 (快捷键 L)"
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+            className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
               sidePanelOpen
                 ? 'border-[#e2be76]/75 bg-[#264639] text-[#fff2cc]'
                 : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8] hover:border-[#e2be76] hover:bg-[#291d14]'
@@ -764,7 +783,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : (
               <PanelRightOpen className="h-3.5 w-3.5 shrink-0" />
             )}
-            <span className="hidden sm:inline">实况</span>
+            {!phoneLandscape && <span className="hidden sm:inline">实况</span>}
           </button>
         </div>
       </header>
@@ -782,8 +801,26 @@ export const GameTable: React.FC<GameTableProps> = ({
               onToggleLastTrick={handleToggleLastTrick}
             />
 
-            {/* Opponent Seats Perimeter Layer (starts at top-[44px] so top-center seat never overlaps Round Pill) */}
-            <div className="pointer-events-none absolute inset-x-0 top-[44px] bottom-[8px] z-20">
+            {/* Non-blocking portrait phone landscape suggestion banner */}
+            {isPortraitPhone && !portraitTipDismissed && (
+              <div className="pointer-events-auto absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-full border border-[#e2be76]/75 bg-[#1a110b]/95 px-3 py-1 text-[11px] font-semibold text-[#fff3ce] shadow-lg whitespace-nowrap">
+                <span>建议将手机横屏，手牌与牌桌更舒展</span>
+                <button
+                  type="button"
+                  onClick={() => setPortraitTipDismissed(true)}
+                  className="rounded-full bg-[#362611] px-1.5 py-0.5 text-[10px] text-[#f5dfab]"
+                >
+                  知道了
+                </button>
+              </div>
+            )}
+
+            {/* Opponent Seats Perimeter Layer (starts at top-[2px] on phoneLandscape since Round Pill moves top-right) */}
+            <div
+              className={`pointer-events-none absolute inset-x-0 ${
+                phoneLandscape ? 'top-[2px] bottom-[2px]' : 'top-[44px] bottom-[8px]'
+              } z-20`}
+            >
               {orderedOpponents.map(({ player, slot }) => {
                 const isDealer =
                   state.players[state.dealerIndex]?.id === player.id;
@@ -829,9 +866,9 @@ export const GameTable: React.FC<GameTableProps> = ({
                 }
 
                 if (isTopRow) {
-                  posStyle.top = `${Math.max(0, slot.yPct - 8)}%`;
+                  posStyle.top = phoneLandscape ? '2px' : `${Math.max(0, slot.yPct - 8)}%`;
                 } else {
-                  posStyle.top = `${slot.yPct}%`;
+                  posStyle.top = phoneLandscape ? '58%' : `${slot.yPct}%`;
                 }
 
                 const transformClass = [
@@ -859,6 +896,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                       onlineSeatInfo={onlineSeatInfo}
                       onHoverPlaySound={onCardHover}
                       compact={compactSeats}
+                      ultraCompact={phoneLandscape}
                       seatAlign={slot.align}
                     />
                   </div>
@@ -866,10 +904,16 @@ export const GameTable: React.FC<GameTableProps> = ({
               })}
             </div>
 
-            {/* Floating Bidding Tray (cleanly positioned above PlayerHand while center table is empty) */}
+            {/* Floating Bidding Tray (compact center-fit on phoneLandscape so opponents stay visible) */}
             <AnimatePresence>
               {isHumanTurnToBid && (
-                <div className="pointer-events-auto absolute bottom-2 left-1/2 z-30 w-[min(94%,640px)] -translate-x-1/2">
+                <div
+                  className={`pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 ${
+                    phoneLandscape
+                      ? 'bottom-1 w-[min(60%,430px)]'
+                      : 'bottom-2 w-[min(94%,640px)]'
+                  }`}
+                >
                   <BiddingOverlay
                     state={state}
                     humanId={humanId}
@@ -885,10 +929,16 @@ export const GameTable: React.FC<GameTableProps> = ({
           {/* ==================== BOTTOM HUMAN INFO STRIP + FANNED HAND ==================== */}
           <section
             aria-label="你的手牌与状态区"
-            className="hand-dock-backdrop relative z-20 shrink-0 flex flex-col items-center bg-gradient-to-t from-[#051410]/95 via-[#071b16]/72 to-transparent pt-1"
+            className={`hand-dock-backdrop relative z-20 shrink-0 flex flex-col items-center bg-gradient-to-t from-[#051410]/95 via-[#071b16]/72 to-transparent safe-area-bottom ${
+              phoneLandscape ? 'pt-0' : 'pt-1'
+            }`}
           >
             {/* Compact Human Info Strip */}
-            <div className="flex flex-wrap items-center justify-center gap-2 rounded-full walnut-surface brass-frame px-3 py-1 text-xs shadow-[0_6px_18px_rgba(0,0,0,0.48)]">
+            <div
+              className={`flex flex-wrap items-center justify-center rounded-full walnut-surface brass-frame shadow-[0_6px_18px_rgba(0,0,0,0.48)] ${
+                phoneLandscape ? 'gap-1.5 px-2.5 py-0.5 text-[11px]' : 'gap-2 px-3 py-1 text-xs'
+              }`}
+            >
               <div className="flex items-center gap-2">
                 <CharacterAvatar
                   avatarKey="player"
