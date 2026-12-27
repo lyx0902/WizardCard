@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>完整复刻 BoardGameArena &amp; AMIGO 官方规则与 25 周年纪念扩展的桌面单机 &amp; 好友联机巫师牌</strong></p>
   <p>原版 60 张实绘卡面、25 周年 7 张特殊牌、六大策略 AI（ISMCTS）、GitHub Pages 网页直玩 &amp; Supabase 零后端好友联机、浅蓝极简 / 翡翠典藏双主题瞬切、全 68 张卡牌图鉴、单文件 .exe 开箱即玩</p>
-  <p>v1.2.0 | <a href="LICENSE">MIT License</a> | Windows 桌面版 · Android APK · PWA 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
+  <p>v1.3.0 | <a href="LICENSE">MIT License</a> | Windows 桌面版 · Android APK · PWA 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
   <p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
@@ -161,8 +161,8 @@
 ### 方式二：Windows 桌面版 & Android 原生安装包
 
 前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 直接下载对应平台产物（均已自动接入在线联机通道，且支持纯离线单机）：
-- **Windows x64**：单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.2.0-win-x64-unpacked.zip`**。
-- **Android（及鸿蒙 4 及以下）**：原生横屏沉浸式安装包 **`WizardCard-v1.2.0-android.apk`**（约 8–10 MB），下载安装即玩。
+- **Windows x64**：单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.3.0-win-x64-unpacked.zip`**。
+- **Android（及鸿蒙 4 及以下）**：原生横屏沉浸式安装包 **`WizardCard-v1.3.0-android.apk`**（约 8–10 MB），下载安装即玩。
 
 ### 方式三：开发者从源码运行、测试与重新打包
 

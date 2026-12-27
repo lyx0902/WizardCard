@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>Complete Desktop &amp; Online Multiplayer Edition of the Wizard Trick-Taking Card Game (BGA + AMIGO + 25th Anniversary)</strong></p>
   <p>60 Authentic Original AMIGO Cards, 7 Anniversary Special Cards, 6 Strategic AI Personas (ISMCTS), GitHub Pages Web Play &amp; Zero-Server Supabase Realtime Multiplayer, Dual UI Themes, 68-Card Collector Gallery &amp; Portable .exe</p>
-  <p>v1.2.0 | <a href="LICENSE">MIT License</a> | Windows Desktop · Android APK · Offline PWA | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
+  <p>v1.3.0 | <a href="LICENSE">MIT License</a> | Windows Desktop · Android APK · Offline PWA | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
   <p><a href="README.md">简体中文</a> | <strong>English</strong></p>
   <p>
     <a href="#interface-preview">Interface Preview</a> |
@@ -161,8 +161,8 @@ Open the static web build at **https://lyx0902.github.io/WizardCard/**—zero do
 ### Option 2: Windows Desktop & Native Android Packages
 
 Download pre-built binaries directly from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) (all support both offline solo and online cross-play):
-- **Windows x64**: **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.2.0-win-x64-unpacked.zip`** (instant-launch).
-- **Android**: **`WizardCard-v1.2.0-android.apk`** (~8–10 MB landscape immersive native APK).
+- **Windows x64**: **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.3.0-win-x64-unpacked.zip`** (instant-launch).
+- **Android**: **`WizardCard-v1.3.0-android.apk`** (~8–10 MB landscape immersive native APK).
 
 ### Option 3: Build, Test &amp; Package from Source
 

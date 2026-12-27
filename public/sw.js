@@ -1,7 +1,7 @@
 // WizardCard Offline-First PWA Service Worker
 // Caches same-origin static shell & card art for offline solo play; never intercepts external Realtime APIs.
 
-const CACHE_NAME = 'wizardcard-pwa-v1.2.0';
+const CACHE_NAME = 'wizardcard-pwa-v1.3.0';
 const CORE_SHELL = ['./', './index.html', './manifest.webmanifest', './assets/app-icon.png'];
 
 self.addEventListener('install', (event) => {
