@@ -41,6 +41,9 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const [viewportH, setViewportH] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerHeight : 900,
   );
+  const [viewportW, setViewportW] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280,
+  );
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
   const [armedCardId, setArmedCardId] = useState<string | null>(null);
   const [touchToastReason, setTouchToastReason] = useState<string | null>(null);
@@ -52,7 +55,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     Boolean(window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window);
 
   useEffect(() => {
-    const onResize = () => setViewportH(window.innerHeight);
+    const onResize = () => {
+      setViewportH(window.innerHeight);
+      setViewportW(window.innerWidth);
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -100,43 +106,78 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const foresightActive = isForesightRoundActive(state);
   const renderFaceDown = foresightActive && count > 0;
 
-  // Responsive card dimensions so all 1..22 cards fit cleanly on desktop AND phone landscape (360..430px tall)
+  // Responsive card dimensions so all 1..22 cards fit cleanly on desktop, portrait phone, AND phone landscape
   const isPhoneLandscape = viewportH < 560;
-  const useMediumCards = !isPhoneLandscape && (viewportH < 780 || count > 15);
+  const isPortraitPhone = !isPhoneLandscape && viewportW < 680 && viewportH > viewportW;
+  const useMediumCards = !isPhoneLandscape && !isPortraitPhone && (viewportH < 780 || count > 15);
   const cardSize: 'sm' | 'md' | 'lg' = isPhoneLandscape
     ? 'sm'
-    : useMediumCards
-      ? 'md'
-      : 'lg';
-  const cardW = isPhoneLandscape
-    ? state.config.cardStyle === 'original'
-      ? 60
-      : 64
-    : state.config.cardStyle === 'original'
-      ? useMediumCards
-        ? 80
-        : 98
+    : isPortraitPhone
+      ? count > 10
+        ? 'sm'
+        : 'md'
       : useMediumCards
-        ? 84
-        : 104;
+        ? 'md'
+        : 'lg';
+  const cardW =
+    cardSize === 'sm'
+      ? state.config.cardStyle === 'original'
+        ? 60
+        : 64
+      : cardSize === 'md'
+        ? state.config.cardStyle === 'original'
+          ? 80
+          : 84
+        : state.config.cardStyle === 'original'
+          ? 98
+          : 104;
 
-  const availableWidth = Math.max(260, containerWidth - (isPhoneLandscape ? 24 : 40));
+  const availableWidth = Math.max(
+    260,
+    containerWidth - (isPhoneLandscape ? 24 : isPortraitPhone ? 16 : 40),
+  );
   let marginLeft = 0;
   if (count > 1) {
-    const preferredStep = count <= 7 ? cardW + (isPhoneLandscape ? 2 : 4) : Math.round(cardW * 0.72);
+    const preferredStep =
+      count <= 7
+        ? cardW + (isPhoneLandscape || isPortraitPhone ? 2 : 4)
+        : Math.round(cardW * (isPortraitPhone ? 0.64 : 0.72));
     const maxFitStep = (availableWidth - cardW) / (count - 1);
-    const step = Math.max(isPhoneLandscape ? 18 : 24, Math.min(preferredStep, maxFitStep));
+    const minStep = isPhoneLandscape
+      ? 18
+      : isPortraitPhone
+        ? count > 12
+          ? 14
+          : 20
+        : 24;
+    const step = Math.max(minStep, Math.min(preferredStep, maxFitStep));
     marginLeft = Math.round(step - cardW);
   }
 
-  const maxFanDeg = isPhoneLandscape || count <= 1 ? 0 : Math.min(6, (count - 1) * 0.75);
-  const maxArchPx = isPhoneLandscape || count <= 2 ? 0 : Math.min(12, count * 0.75);
+  const maxFanDeg =
+    isPhoneLandscape || count <= 1 || (isPortraitPhone && count > 10)
+      ? 0
+      : isPortraitPhone
+        ? Math.min(3.5, (count - 1) * 0.45)
+        : Math.min(6, (count - 1) * 0.75);
+  const maxArchPx =
+    isPhoneLandscape || count <= 2 || (isPortraitPhone && count > 10)
+      ? 0
+      : isPortraitPhone
+        ? Math.min(6, count * 0.45)
+        : Math.min(12, count * 0.75);
 
   const activeIllegalBanner =
     touchToastReason ||
     (hoveredCardId && isHumanTurnToPlay && !isJugglerPassPending
       ? illegalReasons[hoveredCardId] ?? null
       : null);
+  const hasPortraitBanner = Boolean(
+    isJugglerPassPending ||
+      renderFaceDown ||
+      activeIllegalBanner ||
+      (isTouchDevice && armedCardId && (isHumanTurnToPlay || isJugglerPassPending)),
+  );
 
   const handleTouchAwareCardClick = (card: Card, isLegal: boolean, disabledReason: string | null) => {
     if (!isLegal) {
@@ -163,11 +204,25 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     <div
       ref={containerRef}
       className={`relative flex w-full flex-col items-center justify-end select-none safe-area-x ${
-        isPhoneLandscape ? 'pb-1.5 pt-0' : 'px-4 pb-3 pt-0.5'
+        isPhoneLandscape
+          ? 'pb-1.5 pt-0'
+          : isPortraitPhone
+            ? 'px-2 pb-2 pt-0'
+            : 'px-4 pb-3 pt-0.5'
       }`}
     >
       {/* Contextual Gilded Action Banners (Foresight / Juggler / Armed Touch / Illegal Reason) */}
-      <div className={`${isPhoneLandscape ? 'mb-0.5 min-h-[20px]' : 'mb-1.5 min-h-[24px]'} flex items-center justify-center`}>
+      <div
+        className={`${
+          isPhoneLandscape
+            ? 'mb-0.5 min-h-[20px]'
+            : isPortraitPhone
+              ? hasPortraitBanner
+                ? 'mt-0.5 mb-1 min-h-[20px]'
+                : 'h-1.5'
+              : 'mb-1.5 min-h-[24px]'
+        } flex items-center justify-center`}
+      >
         {isJugglerPassPending ? (
           <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/75 bg-gradient-to-r from-[#4b1d5a]/95 via-[#5d2648]/95 to-[#6b3b0f]/95 px-3 py-0.5 text-[11px] sm:text-xs font-bold text-amber-100 shadow-[0_4px_16px_rgba(0,0,0,0.55)]">
             <SpecialCrest kind="juggler" size={14} />
@@ -218,9 +273,13 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         className={`relative flex items-end justify-center w-full ${
           isPhoneLandscape
             ? 'min-h-[82px]'
-            : viewportH < 740
-              ? 'min-h-[118px]'
-              : 'min-h-[132px]'
+            : isPortraitPhone
+              ? cardSize === 'sm'
+                ? 'min-h-[104px]'
+                : 'min-h-[132px]'
+              : viewportH < 740
+                ? 'min-h-[118px]'
+                : 'min-h-[132px]'
         }`}
       >
         {count === 0 ? (

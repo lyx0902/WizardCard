@@ -6,7 +6,7 @@ export interface CharacterAvatarProps {
   avatarKey: AiPersonaId | 'player';
   name: string;
   accentColor: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   isActive?: boolean;
   isDealer?: boolean;
   className?: string;
@@ -24,6 +24,13 @@ const SIZE_CONFIG: Record<
     dealerText: string;
   }
 > = {
+  xs: {
+    wrapper: 'w-6 h-6',
+    ringInset: '-inset-[3px]',
+    bezelPad: 'p-[1.5px]',
+    dealerBadge: 'w-3.5 h-3.5 -bottom-0.5 -right-0.5',
+    dealerText: 'text-[8px]',
+  },
   sm: {
     wrapper: 'w-9 h-9',
     ringInset: '-inset-[4px]',

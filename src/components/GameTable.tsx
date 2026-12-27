@@ -7,15 +7,19 @@ import {
   BookOpen,
   BrainCircuit,
   Check,
+  ChevronDown,
   Copy,
   Crown,
+  EyeOff,
   Flame,
   Gauge,
+  History,
   Languages,
   Layers,
   LayoutGrid,
   Lock,
   MessageCircle,
+  MoreHorizontal,
   Palette,
   PanelRightClose,
   PanelRightOpen,
@@ -24,6 +28,7 @@ import {
   Volume2,
   VolumeX,
   Wifi,
+  X,
 } from 'lucide-react';
 import { isForesightRoundActive } from '../engine/gameReducer';
 import {
@@ -37,15 +42,17 @@ import {
   getIllegalCardReason,
   getPlayerDisplayName,
   getQuickChatPresets,
+  getSuitName,
   useLanguage,
 } from '../i18n';
-import type {
-  AiPersonaId,
-  Card,
-  GameConfig,
-  GameState,
-  Player,
-  UiTheme,
+import {
+  SUIT_META,
+  type AiPersonaId,
+  type Card,
+  type GameConfig,
+  type GameState,
+  type Player,
+  type UiTheme,
 } from '../engine/types';
 import {
   copyTextToClipboard,
@@ -56,8 +63,9 @@ import { BiddingOverlay } from './BiddingOverlay';
 import { CharacterAvatar } from './CharacterAvatar';
 import { PlayerHand } from './PlayerHand';
 import { PlayerSeat } from './PlayerSeat';
+import { PlayingCard } from './PlayingCard';
 import { SidePanel, type SidePanelTab } from './SidePanel';
-import { SpecialCrest } from './SuitCrest';
+import { NoTrumpCrest, SpecialCrest, SuitCrest } from './SuitCrest';
 import { TrickArea } from './TrickArea';
 
 export interface OnlineTableContext {
@@ -228,7 +236,8 @@ export const GameTable: React.FC<GameTableProps> = ({
       ? window.innerWidth < 680 && window.innerHeight > window.innerWidth
       : false,
   );
-  const [portraitTipDismissed, setPortraitTipDismissed] = useState<boolean>(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
+  const [trumpPreviewOpen, setTrumpPreviewOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const onResize = () => {
@@ -236,7 +245,12 @@ export const GameTable: React.FC<GameTableProps> = ({
       const h = window.innerHeight;
       setViewportCompact(w < 1200 || h < 760);
       setPhoneLandscape(h < 560);
-      setIsPortraitPhone(w < 680 && h > w);
+      const nextPortrait = w < 680 && h > w;
+      setIsPortraitPhone(nextPortrait);
+      if (!nextPortrait) {
+        setMoreMenuOpen(false);
+        setTrumpPreviewOpen(false);
+      }
       if (w < 1280) {
         setSidePanelOpen(false);
       }
@@ -244,6 +258,18 @@ export const GameTable: React.FC<GameTableProps> = ({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => {
+    if (!moreMenuOpen && !trumpPreviewOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMoreMenuOpen(false);
+        setTrumpPreviewOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreMenuOpen, trumpPreviewOpen]);
   const [requestedSideTab, setRequestedSideTab] = useState<{
     tab: SidePanelTab;
     nonce: number;
@@ -605,9 +631,342 @@ export const GameTable: React.FC<GameTableProps> = ({
   const humanDisplayName = getPlayerDisplayName(humanPlayer, lang);
   const quickChats = getQuickChatPresets(lang);
 
+  // Portrait Band 2 status metrics (reuses exact TrickArea bid-balance & trump-annotation logic)
+  const cardsDealt = state.roundSchedule[state.roundIndex] ?? 0;
+  const submittedIds = state.hiddenBidSubmittedIds ?? Object.keys(state.bidsSubmitted);
+  const submittedCount = submittedIds.length;
+  const isSecretUnrevealed =
+    state.config.biddingVisibility === 'secret' && !state.bidsRevealed;
+  const isHiddenUnrevealed =
+    state.config.biddingVisibility === 'hidden' && !state.bidsRevealed;
+  const showOpenBidBalance =
+    !isSecretUnrevealed &&
+    !isHiddenUnrevealed &&
+    (state.bidsRevealed ||
+      (state.config.biddingVisibility === 'open' && submittedCount > 0));
+  const totalBids = useMemo(() => {
+    let sum = 0;
+    for (const p of state.players) {
+      if (p.bid !== null) {
+        sum += p.bid;
+      } else if (p.id in state.bidsSubmitted) {
+        sum += state.bidsSubmitted[p.id];
+      }
+    }
+    return sum;
+  }, [state.players, state.bidsSubmitted]);
+  const bidDiff = totalBids - cardsDealt;
+  const trumpCardIsSuitNumber = Boolean(
+    state.trumpCard &&
+      state.trumpCard.kind === 'number' &&
+      state.trumpSuit === state.trumpCard.suit,
+  );
+  const werewolfHolder = state.werewolfHolderId
+    ? state.players.find((p) => p.id === state.werewolfHolderId)
+    : undefined;
+  const trumpChooser = state.trumpChosenByPlayerId
+    ? state.players.find((p) => p.id === state.trumpChosenByPlayerId)
+    : undefined;
+
   return (
     <div className="app-viewport w-screen overflow-hidden flex flex-col baize-surface relative text-[#f4ecd8]">
       {/* ==================== TOP WALNUT TOOLBAR ==================== */}
+      {isPortraitPhone ? (
+        <header className="h-11 px-2 shrink-0 walnut-surface border-b border-[#c99c4a]/40 flex items-center justify-between gap-1.5 z-30 safe-area-x relative">
+          {/* Left: Back / Leave */}
+          <button
+            type="button"
+            onClick={handleBackClick}
+            title={
+              onlineContext
+                ? isEn ? 'Leave online room' : '退出联机房间'
+                : isEn ? 'Return to Lobby' : '返回游戏大厅'
+            }
+            className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-1 text-[11px] font-semibold text-[#e4d5b5] transition-colors hover:border-[#e2be76] shrink-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {onlineContext ? (isEn ? 'Leave' : '退房') : isEn ? 'Lobby' : '大厅'}
+            </span>
+          </button>
+
+          {/* Center: Live Phase Status Pill */}
+          <div className="flex-1 min-w-0 flex items-center justify-center">
+            <div
+              className={`truncate max-w-full rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                phaseStatus.highlight
+                  ? 'border-[#f5dfab]/85 bg-[#1b4636] text-[#fff4d4] shadow-[0_0_10px_rgba(226,190,118,0.24)]'
+                  : 'border-[#c99c4a]/35 bg-[#11231d]/90 text-[#dfd1b2]'
+              }`}
+            >
+              {phaseStatus.text}
+            </div>
+          </div>
+
+          {/* Right: High-frequency Score + Lang + Collapsible [...] Overflow Menu */}
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                setTrumpPreviewOpen(false);
+                onOpenTruthPad();
+              }}
+              title={isEn ? 'Scoreboard (Pad of Truth)' : '真理之书记分簿'}
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/40 bg-[#172e26] px-2 py-1 text-[11px] font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab]"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span>{isEn ? 'Score' : '记分'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleLanguage}
+              title={isEn ? 'Switch to Chinese (中文)' : 'Switch to English (英文)'}
+              aria-label={isEn ? 'Switch language to Chinese' : '切换为英文界面'}
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-0.5 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-1.5 py-1 text-[11px] font-semibold text-[#e5d7b8] transition-colors hover:border-[#e2be76]"
+            >
+              <Languages className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+              <span>{isEn ? '中' : 'EN'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen((v) => !v);
+                setTrumpPreviewOpen(false);
+              }}
+              aria-label={isEn ? 'More table controls' : '更多牌桌功能'}
+              aria-expanded={moreMenuOpen}
+              title={isEn ? 'More controls (Theme, Cards, Rules, Sound...)' : '展开更多功能（主题、图鉴、规则、音效等）'}
+              className={`inline-flex items-center justify-center rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
+                moreMenuOpen
+                  ? 'border-[#e2be76]/85 bg-[#264639] text-[#fff4d4]'
+                  : 'border-[#c99c4a]/35 bg-[#1b130d] text-[#e5d7b8] hover:border-[#e2be76]'
+              }`}
+            >
+              {moreMenuOpen ? (
+                <X className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
+              )}
+            </button>
+          </div>
+
+          {/* Collapsible [...] Overflow Popover Menu */}
+          {moreMenuOpen && (
+            <>
+              <div
+                aria-hidden="true"
+                onClick={() => setMoreMenuOpen(false)}
+                className="fixed inset-0 z-40"
+              />
+              <div
+                role="menu"
+                aria-label={isEn ? 'Table Controls Menu' : '牌桌折叠功能菜单'}
+                className="fixed right-2 top-12 z-50 w-[252px] max-w-[calc(100vw-16px)] rounded-xl walnut-surface brass-frame p-2.5 shadow-2xl"
+              >
+                {onlineContext && (
+                  <div className="mb-2 pb-2 border-b border-[#c99c4a]/25 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await copyTextToClipboard(onlineContext.inviteUrl);
+                        if (ok) {
+                          setCopiedRoomInvite(true);
+                          window.setTimeout(() => setCopiedRoomInvite(false), 1800);
+                        }
+                      }}
+                      className="w-full flex items-center justify-between rounded-lg border border-emerald-400/55 bg-emerald-950/75 px-2.5 py-1.5 text-[11px] font-bold text-emerald-100"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <Wifi className="h-3.5 w-3.5 shrink-0" />
+                        <span>{isEn ? 'Room' : '房间'}</span>
+                        <span className="font-mono-num">{onlineContext.roomCode}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold">
+                        {copiedRoomInvite ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-300" />
+                            <span>{isEn ? 'Copied' : '已复制'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3 opacity-85" />
+                            <span>{isEn ? 'Invite' : '复制邀请'}</span>
+                          </>
+                        )}
+                      </span>
+                    </button>
+
+                    <div>
+                      <div className="mb-1 flex items-center gap-1 px-0.5 text-[10px] font-semibold text-[#c4b494]">
+                        <MessageCircle className="h-3 w-3 text-[#e2be76]" />
+                        <span>{isEn ? 'Quick Chat' : '快捷牌桌气泡'}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1">
+                        {quickChats.slice(0, 4).map((phrase) => (
+                          <button
+                            key={phrase}
+                            type="button"
+                            onClick={() => {
+                              onlineContext.onSendQuickChat(phrase);
+                              setMoreMenuOpen(false);
+                            }}
+                            className="truncate rounded-md border border-[#c99c4a]/25 bg-[#122620]/90 px-2 py-1 text-left text-[10px] font-medium text-[#f5ecd7]"
+                          >
+                            {phrase}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={onToggleUiTheme}
+                    className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#1b130d] px-2.5 py-2 text-[11px] font-semibold text-[#e5d7b8]"
+                  >
+                    {uiTheme === 'azure' ? (
+                      <>
+                        <Sun className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                        <span className="truncate">{isEn ? 'Theme: Azure' : '主题: 浅蓝'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
+                        <span className="truncate">{isEn ? 'Theme: Emerald' : '主题: 翡翠'}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleCardStyle}
+                    className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#1b130d] px-2.5 py-2 text-[11px] font-semibold text-[#e5d7b8]"
+                  >
+                    {state.config.cardStyle === 'original' ? (
+                      <>
+                        <Crown className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
+                        <span className="truncate">{isEn ? 'Cards: Orig' : '牌面: 原版'}</span>
+                      </>
+                    ) : state.config.cardStyle === 'illustrated' ? (
+                      <>
+                        <Palette className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                        <span className="truncate">{isEn ? 'Cards: Art' : '牌面: 典藏'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                        <span className="truncate">{isEn ? 'Cards: BGA' : '牌面: 极清'}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onCycleAiSpeed}
+                    className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#1b130d] px-2.5 py-2 text-[11px] font-semibold text-[#e5d7b8]"
+                  >
+                    <Gauge className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                    <span className="truncate">
+                      {isEn
+                        ? `Speed: ${AI_SPEED_LABEL_EN[state.config.aiSpeed]}`
+                        : `节奏: ${AI_SPEED_LABEL[state.config.aiSpeed]}`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleSound}
+                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold ${
+                      soundEnabled
+                        ? 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8]'
+                        : 'border-rose-500/45 bg-rose-950/60 text-rose-200'
+                    }`}
+                  >
+                    {soundEnabled ? (
+                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {soundEnabled
+                        ? isEn ? 'SFX: On' : '音效: 开'
+                        : isEn ? 'SFX: Muted' : '音效: 静音'}
+                    </span>
+                  </button>
+
+                  {!onlineContext && (
+                    <button
+                      type="button"
+                      onClick={onToggleAiThoughts}
+                      className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold ${
+                        state.config.showAiThoughts
+                          ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
+                          : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8]'
+                      }`}
+                    >
+                      <BrainCircuit className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {state.config.showAiThoughts
+                          ? isEn ? 'AI Mind: On' : 'AI透视: 开'
+                          : isEn ? 'AI Mind: Off' : 'AI透视: 关'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setSidePanelOpen((v) => !v);
+                    }}
+                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold ${
+                      sidePanelOpen
+                        ? 'border-[#e2be76]/75 bg-[#264639] text-[#fff2cc]'
+                        : 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8]'
+                    }`}
+                  >
+                    {sidePanelOpen ? (
+                      <PanelRightClose className="h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <PanelRightOpen className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                    )}
+                    <span className="truncate">{isEn ? 'Match Log' : '实况记录'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      onOpenCardGallery();
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#172e26] px-2.5 py-2 text-[11px] font-semibold text-[#f5dfab]"
+                  >
+                    <Layers className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                    <span className="truncate">{isEn ? 'Card Gallery' : '卡牌图鉴'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      onOpenRulesCodex();
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#172e26] px-2.5 py-2 text-[11px] font-semibold text-[#f5dfab]"
+                  >
+                    <BookMarked className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+                    <span className="truncate">{isEn ? 'Rules Codex' : '规则图鉴'}</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </header>
+      ) : (
       <header
         className={`${
           phoneLandscape ? 'h-9 px-2' : 'h-12 px-2.5 sm:px-3.5'
@@ -913,39 +1272,287 @@ export const GameTable: React.FC<GameTableProps> = ({
           </button>
         </div>
       </header>
+      )}
 
       {/* ==================== MAIN WORKSPACE ==================== */}
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
         {/* Left/Center Emerald Baize Arena */}
         <main className="flex-1 relative flex flex-col min-h-0 min-w-0">
-          {/* Upper Tabletop Playing Field: TrickArea + Opponent Seats + Floating BiddingOverlay */}
+          {/* ==================== PORTRAIT BAND 2: COMPACT TRUMP + ROUND + BID-BALANCE STRIP ==================== */}
+          {isPortraitPhone && (
+            <div className="relative z-25 shrink-0 walnut-surface border-b border-[#c99c4a]/25 px-2 py-1 flex items-center justify-between gap-1.5 safe-area-x">
+              {/* Clickable Trump Badge (tap to inspect full card artwork) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setTrumpPreviewOpen((v) => !v);
+                  setMoreMenuOpen(false);
+                }}
+                aria-expanded={trumpPreviewOpen}
+                title={isEn ? 'Tap to preview round trump card' : '点击查看本轮完整王牌卡面'}
+                className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/35 bg-[#122620]/90 pl-1.5 pr-1 py-0.5 text-[10px] font-semibold text-[#f5dfab] shrink-0 transition-colors hover:border-[#e2be76]"
+              >
+                <span className="text-[#d9c396]">{isEn ? 'Trump' : '王牌'}</span>
+                {state.trumpSuit ? (
+                  <span
+                    data-suit-pill="true"
+                    className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-[1px] font-bold text-[#faf3e2] whitespace-nowrap"
+                    style={{
+                      borderColor: `${SUIT_META[state.trumpSuit].colorHex}99`,
+                      backgroundColor: `${SUIT_META[state.trumpSuit].darkHex}cc`,
+                    }}
+                  >
+                    <SuitCrest
+                      suit={state.trumpSuit}
+                      size={10}
+                      className="text-white shrink-0"
+                    />
+                    <span>{getSuitName(state.trumpSuit, lang)}</span>
+                    {state.trumpCard?.kind === 'number' && (
+                      <span className="font-mono-num opacity-90">
+                        {state.trumpCard.rank}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-[#c99c4a]/35 bg-[#0d221c] px-1.5 py-[1px] font-semibold text-[#d6c7a7] whitespace-nowrap">
+                    <NoTrumpCrest size={10} />
+                    <span>{isEn ? 'None' : '无王'}</span>
+                  </span>
+                )}
+                <ChevronDown
+                  className={`h-3 w-3 shrink-0 text-[#c99c4a] transition-transform ${
+                    trumpPreviewOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {/* Right: Round/Trick + Bid-Balance + Last-Trick shortcut */}
+              <div className="flex items-center gap-1 min-w-0 shrink-0 text-[10px]">
+                <span className="font-mono-num font-bold text-[#f5dfab] whitespace-nowrap">
+                  {isEn
+                    ? `R${state.roundIndex + 1}/${state.roundSchedule.length}·T${state.trickNumber}`
+                    : `R${state.roundIndex + 1}/${state.roundSchedule.length}·墩${state.trickNumber}`}
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-px shrink-0 bg-[#c99c4a]/35"
+                />
+
+                {isSecretUnrevealed ? (
+                  <span className="inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-violet-200">
+                    <EyeOff className="h-2.5 w-2.5 text-violet-300" />
+                    <span>{isEn ? 'Secret' : '绝密'}</span>
+                  </span>
+                ) : isHiddenUnrevealed ? (
+                  <span className="inline-flex items-center gap-0.5 whitespace-nowrap font-mono-num font-semibold text-[#f5dfab]">
+                    <Lock className="h-2.5 w-2.5 text-[#e2be76]" />
+                    <span>
+                      {submittedCount}/{playerCount}
+                    </span>
+                  </span>
+                ) : showOpenBidBalance ? (
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono-num">
+                    <span className="text-[#ded1b4]">
+                      {isEn ? 'B' : '叫'}
+                      <strong className="font-bold text-[#fff3d1]">{totalBids}</strong>/
+                      {cardsDealt}
+                    </span>
+                    {bidDiff > 0 ? (
+                      <span className="rounded-full border border-amber-500/65 bg-rose-950/90 px-1.5 py-[1px] text-[9px] font-bold leading-none text-amber-200">
+                        +{bidDiff}
+                      </span>
+                    ) : bidDiff < 0 ? (
+                      <span className="rounded-full border border-sky-400/60 bg-blue-950/90 px-1.5 py-[1px] text-[9px] font-bold leading-none text-sky-200">
+                        {bidDiff}
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-[#e2be76]/75 bg-emerald-950/90 px-1.5 py-[1px] text-[9px] font-bold leading-none text-emerald-200">
+                        {isEn ? 'Even' : '平'}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="whitespace-nowrap text-[#b9a888]">
+                    {isEn ? 'Bidding' : '待叫'}
+                  </span>
+                )}
+
+                {state.lastCompletedTrick && (
+                  <button
+                    type="button"
+                    onClick={handleToggleLastTrick}
+                    title={isEn ? 'Inspect last trick' : '查看上一墩'}
+                    className="inline-flex items-center gap-0.5 rounded-full border border-[#c99c4a]/45 bg-[#123027]/85 px-1.5 py-0.5 text-[9px] font-semibold text-[#f5dfab]"
+                  >
+                    <History className="h-2.5 w-2.5 shrink-0" />
+                    <span>{isEn ? 'Last' : '上墩'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Trump Card Art Preview Popover */}
+              {trumpPreviewOpen && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setTrumpPreviewOpen(false)}
+                    className="fixed inset-0 z-40"
+                  />
+                  <div className="absolute left-2 top-full mt-1.5 z-50 rounded-xl walnut-surface brass-frame p-3 shadow-2xl flex flex-col items-center gap-1.5 min-w-[144px]">
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#f5dfab]">
+                        {isEn ? 'Round Trump' : '本轮王牌'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTrumpPreviewOpen(false)}
+                        aria-label={isEn ? 'Close trump preview' : '关闭王牌预览'}
+                        className="rounded p-0.5 text-[#c9b793] hover:text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {state.trumpCard ? (
+                      <PlayingCard
+                        card={state.trumpCard}
+                        size="md"
+                        styleMode={state.config.cardStyle}
+                        isTrump={trumpCardIsSuitNumber}
+                      />
+                    ) : (
+                      <div className="flex h-28 w-20 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#c99c4a]/40 bg-[#0b1f1a]/80 px-2 text-center">
+                        <NoTrumpCrest size={28} />
+                        <span className="text-[10px] font-medium text-[#b7a685]">
+                          {isEn ? 'No Card Turned' : '本轮无翻牌'}
+                        </span>
+                      </div>
+                    )}
+
+                    {state.trumpSuit ? (
+                      <div
+                        data-suit-pill="true"
+                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold text-[#faf3e2]"
+                        style={{
+                          borderColor: `${SUIT_META[state.trumpSuit].colorHex}99`,
+                          backgroundColor: `${SUIT_META[state.trumpSuit].darkHex}cc`,
+                        }}
+                      >
+                        <SuitCrest suit={state.trumpSuit} size={12} className="text-white" />
+                        <span>{getSuitName(state.trumpSuit, lang)}</span>
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/35 bg-[#122620]/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#d6c7a7]">
+                        <NoTrumpCrest size={12} />
+                        <span>{isEn ? 'No Trump' : '无王牌'}</span>
+                      </div>
+                    )}
+
+                    {werewolfHolder ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/50 bg-violet-950/80 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
+                        <SpecialCrest kind="werewolf" size={11} />
+                        <span>
+                          {isEn
+                            ? `Werewolf · ${getPlayerDisplayName(werewolfHolder, 'en')}`
+                            : `狼人换王 · ${werewolfHolder.name}`}
+                        </span>
+                      </span>
+                    ) : trumpChooser ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#e2be76]/55 bg-[#463110]/85 px-2 py-0.5 text-[10px] font-semibold text-[#f5dfab]">
+                        <Crown className="h-2.5 w-2.5 text-[#fde68a]" />
+                        <span>
+                          {isEn
+                            ? `Dealer · ${getPlayerDisplayName(trumpChooser, 'en')}`
+                            : `庄家定王 · ${trumpChooser.name}`}
+                        </span>
+                      </span>
+                    ) : null}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* ==================== PORTRAIT BAND 3: DEDICATED ZERO-OVERLAP OPPONENT DOCK ==================== */}
+          {isPortraitPhone && (
+            <section
+              aria-label={isEn ? 'Opponents' : '对手席位区'}
+              className="shrink-0 px-2 pt-1.5 pb-1 z-20 safe-area-x"
+            >
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {orderedOpponents.map(({ player }) => {
+                  const isDealer =
+                    state.players[state.dealerIndex]?.id === player.id;
+                  const isTurn =
+                    activePlayerId === player.id ||
+                    (state.phase === 'bidding' &&
+                      state.config.biddingVisibility !== 'open' &&
+                      !(player.id in state.bidsSubmitted) &&
+                      !state.hiddenBidSubmittedIds?.includes(player.id));
+                  const isWinner = trickWinnerId === player.id;
+                  const personaLabel = player.personaId
+                    ? personaLabels?.[player.personaId] ??
+                      (isEn
+                        ? AI_PERSONAS_EN[player.personaId].tableLabelEn
+                        : DEFAULT_PERSONA_LABELS[player.personaId])
+                    : undefined;
+                  const onlineSeat = onlineContext?.seats.find(
+                    (s) => s.playerId === player.id,
+                  );
+                  const onlineSeatInfo =
+                    onlineContext && onlineSeat && player.isHuman
+                      ? {
+                          isHost: onlineSeat.isHost,
+                          connected: onlineSeat.connected,
+                          aiTakeover: onlineSeat.aiTakeover,
+                          canToggleTakeover:
+                            onlineContext.isHost && !onlineSeat.isHost,
+                          onToggleTakeover: () =>
+                            onlineContext.onToggleAiTakeover(player.id),
+                        }
+                      : undefined;
+
+                  const tileWidthClass =
+                    playerCount === 3 || playerCount === 5
+                      ? 'w-[calc((100%-6px)/2)]'
+                      : 'w-[calc((100%-12px)/3)]';
+
+                  return (
+                    <div key={player.id} className={tileWidthClass}>
+                      <PlayerSeat
+                        player={player}
+                        state={state}
+                        personaLabel={personaLabel}
+                        isCurrentTurn={isTurn}
+                        isDealer={isDealer}
+                        isTrickWinner={isWinner}
+                        showVisibleForesightCard={foresightActive}
+                        showAiThought={false}
+                        onlineSeatInfo={onlineSeatInfo}
+                        onHoverPlaySound={onCardHover}
+                        portraitTile
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Upper Tabletop Playing Field: TrickArea + Desktop/Landscape Opponent Seats + Floating BiddingOverlay */}
           <div className="flex-1 relative min-h-0">
             <TrickArea
               state={state}
               localPlayerId={humanId}
               seatPositions={seatPositions}
+              portraitMode={isPortraitPhone}
               onToggleLastTrick={handleToggleLastTrick}
             />
 
-            {/* Non-blocking portrait phone landscape suggestion banner */}
-            {isPortraitPhone && !portraitTipDismissed && (
-              <div className="pointer-events-auto absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-full border border-[#e2be76]/75 bg-[#1a110b]/95 px-3 py-1 text-[11px] font-semibold text-[#fff3ce] shadow-lg whitespace-nowrap">
-                <span>
-                  {isEn
-                    ? 'Rotate to landscape for the best tabletop view'
-                    : '建议将手机横屏，手牌与牌桌更舒展'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPortraitTipDismissed(true)}
-                  className="rounded-full bg-[#362611] px-1.5 py-0.5 text-[10px] text-[#f5dfab]"
-                >
-                  {isEn ? 'Got it' : '知道了'}
-                </button>
-              </div>
-            )}
-
-            {/* Opponent Seats Perimeter Layer (starts at top-[2px] on phoneLandscape since Round Pill moves top-right) */}
+            {/* Opponent Seats Perimeter Layer (Desktop & Mobile Landscape only; portrait uses Band 3 dock above) */}
+            {!isPortraitPhone && (
             <div
               className={`pointer-events-none absolute inset-x-0 ${
                 phoneLandscape ? 'top-[2px] bottom-[2px]' : 'top-[44px] bottom-[8px]'
@@ -1035,15 +1642,18 @@ export const GameTable: React.FC<GameTableProps> = ({
                 );
               })}
             </div>
+            )}
 
-            {/* Floating Bidding Tray (compact center-fit on phoneLandscape so opponents stay visible) */}
+            {/* Floating Bidding Tray (compact center-fit on portrait & phoneLandscape so opponents stay visible) */}
             <AnimatePresence>
               {isHumanTurnToBid && (
                 <div
                   className={`pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 ${
-                    phoneLandscape
-                      ? 'bottom-3 w-[min(58%,420px)]'
-                      : 'bottom-2 w-[min(94%,640px)]'
+                    isPortraitPhone
+                      ? 'bottom-1.5 w-[calc(100%-16px)] max-w-[380px]'
+                      : phoneLandscape
+                        ? 'bottom-3 w-[min(58%,420px)]'
+                        : 'bottom-2 w-[min(94%,640px)]'
                   }`}
                 >
                   <BiddingOverlay
@@ -1065,7 +1675,87 @@ export const GameTable: React.FC<GameTableProps> = ({
               phoneLandscape ? 'pt-0' : 'pt-1'
             }`}
           >
-            {/* Compact Human Info Strip */}
+            {/* Compact Human Info Strip (strict single-row pill on portrait phone) */}
+            {isPortraitPhone ? (
+              <div className="flex flex-nowrap items-center justify-center gap-1.5 rounded-full walnut-surface brass-frame px-2.5 py-0.5 text-[11px] max-w-[calc(100%-16px)] shadow-[0_6px_16px_rgba(0,0,0,0.42)] overflow-hidden">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <CharacterAvatar
+                    avatarKey="player"
+                    name={humanDisplayName}
+                    accentColor={humanPlayer.accentColor}
+                    size="xs"
+                    isActive={humanIsActive}
+                    isDealer={humanIsDealer}
+                  />
+                  <span className="truncate max-w-[78px] font-semibold text-[#faf1da]">
+                    {humanDisplayName}
+                  </span>
+                </div>
+
+                <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[#c99c4a]/35" />
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="inline-flex items-center gap-0.5 rounded border border-[#c99c4a]/30 bg-[#0d201a] px-1 py-[1px] font-mono-num text-[9px] font-bold text-[#d5c5a3]">
+                    {humanRank === 1 && humanPlayer.score > 0 && (
+                      <Crown className="h-2.5 w-2.5 text-[#fde68a]" />
+                    )}
+                    <span>#{humanRank}</span>
+                  </span>
+                  <span className={`font-num text-xs font-bold ${humanScoreColor}`}>
+                    {humanPlayer.score > 0
+                      ? `+${humanPlayer.score}`
+                      : humanPlayer.score}
+                  </span>
+                </div>
+
+                {humanPlayer.streak >= 2 && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-400/55 bg-amber-950/75 px-1.5 py-[1px] text-[9px] font-bold text-amber-200 shrink-0">
+                    <Flame className="h-2.5 w-2.5 text-amber-300" />
+                    <span className="font-mono-num">{humanPlayer.streak}</span>
+                  </span>
+                )}
+
+                <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[#c99c4a]/35" />
+
+                {humanKnownBid !== null ? (
+                  (() => {
+                    const exactHit = humanPlayer.tricksWon === humanKnownBid;
+                    const under = humanPlayer.tricksWon < humanKnownBid;
+                    const tone = exactHit
+                      ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
+                      : under
+                        ? 'border-amber-400/60 bg-amber-950/75 text-amber-100'
+                        : 'border-rose-500/80 bg-rose-950/85 text-rose-100';
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-[1px] text-[10px] font-semibold shrink-0 whitespace-nowrap ${tone}`}
+                      >
+                        {humanIsSecretBid ? (
+                          <Lock className="h-2.5 w-2.5 text-[#e2be76]" />
+                        ) : exactHit ? (
+                          <Check className="h-2.5 w-2.5 text-emerald-300" />
+                        ) : !under ? (
+                          <AlertTriangle className="h-2.5 w-2.5 text-rose-300" />
+                        ) : null}
+                        <span className="font-mono-num">
+                          {isEn
+                            ? `${humanPlayer.tricksWon}/${humanKnownBid}`
+                            : `吃${humanPlayer.tricksWon}/叫${humanKnownBid}`}
+                        </span>
+                      </span>
+                    );
+                  })()
+                ) : (
+                  <span className="rounded-full border border-[#c99c4a]/30 bg-[#0d221c] px-2 py-[1px] text-[10px] text-[#c3b393] shrink-0 whitespace-nowrap">
+                    {isEn ? 'Bid…' : '待叫分'}
+                  </span>
+                )}
+
+                <span className="font-mono-num text-[10px] text-[#bfb090] shrink-0 whitespace-nowrap">
+                  {isEn ? `${humanPlayer.hand.length}c` : `${humanPlayer.hand.length}张`}
+                </span>
+              </div>
+            ) : (
             <div
               className={`flex flex-wrap items-center justify-center rounded-full walnut-surface brass-frame shadow-[0_6px_18px_rgba(0,0,0,0.48)] ${
                 phoneLandscape ? 'gap-1.5 px-2.5 py-0.5 text-[11px]' : 'gap-2 px-3 py-1 text-xs'
@@ -1164,6 +1854,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                   : `手牌 ${humanPlayer.hand.length} 张`}
               </span>
             </div>
+            )}
 
             {/* Docked Fanned Player Hand */}
             <PlayerHand

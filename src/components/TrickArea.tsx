@@ -23,6 +23,7 @@ export interface TrickAreaProps {
   state: GameState;
   localPlayerId?: string;
   seatPositions: Record<string, { xPct: number; yPct: number }>;
+  portraitMode?: boolean;
   onToggleLastTrick?: () => void;
 }
 
@@ -104,6 +105,73 @@ function getTrickSlotPlacement(
   }
 }
 
+/**
+ * Mathematically zero-overlap resting coordinates for narrow portrait phones (~360-430px wide)
+ * using size="sm" played cards (60-64px wide, ~116px total height with nameplate).
+ */
+function getPortraitTrickSlotPlacement(
+  playerCount: number,
+  relativeSeat: number,
+): SlotPlacement {
+  if (playerCount === 3) {
+    switch (relativeSeat) {
+      case 0:
+        return { x: 0, y: 60, rotate: 0 };
+      case 1:
+        return { x: -56, y: -58, rotate: -3 };
+      default:
+        return { x: 56, y: -58, rotate: 3 };
+    }
+  }
+
+  if (playerCount === 4) {
+    switch (relativeSeat) {
+      case 0:
+        return { x: 0, y: 60, rotate: 0 };
+      case 1:
+        return { x: -84, y: 0, rotate: -3 };
+      case 2:
+        return { x: 0, y: -60, rotate: 0 };
+      default:
+        return { x: 84, y: 0, rotate: 3 };
+    }
+  }
+
+  if (playerCount === 5) {
+    // 2 top / 3 bottom preserves clockwise table order with zero overlap on 360px+ width
+    switch (relativeSeat) {
+      case 0:
+        return { x: 0, y: 60, rotate: 0 };
+      case 1:
+        return { x: -78, y: 60, rotate: -3 };
+      case 2:
+        return { x: -46, y: -60, rotate: -2 };
+      case 3:
+        return { x: 46, y: -60, rotate: 2 };
+      default:
+        return { x: 78, y: 60, rotate: 3 };
+    }
+  }
+
+  // 6 players: crisp 3-top / 3-bottom grid (total span 216x236px, zero overlap)
+  const colStep = 76;
+  const rowStep = 60;
+  switch (relativeSeat) {
+    case 0:
+      return { x: 0, y: rowStep, rotate: 0 };
+    case 1:
+      return { x: -colStep, y: rowStep, rotate: -2 };
+    case 2:
+      return { x: -colStep, y: -rowStep, rotate: -2 };
+    case 3:
+      return { x: 0, y: -rowStep, rotate: 0 };
+    case 4:
+      return { x: colStep, y: -rowStep, rotate: 2 };
+    default:
+      return { x: colStep, y: rowStep, rotate: 2 };
+  }
+}
+
 function isPlayTrump(play: PlayedCard, state: GameState): boolean {
   if (state.trumpSuit === null) return false;
   if (play.card.kind === 'number') {
@@ -123,6 +191,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
   state,
   localPlayerId,
   seatPositions,
+  portraitMode = false,
   onToggleLastTrick,
 }) => {
   const { lang, isEn } = useLanguage();
@@ -168,9 +237,10 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
     state.config.jesterThenWizardSetsSuit,
   ]);
 
-  // Responsive played-card size so 3..6 players never clip or overlap on desktop OR phone landscape (360..430px tall)
-  const isPhoneLandscape = viewportH < 560;
-  const useSmallTrickCards = isPhoneLandscape || viewportH < 860 || playerCount >= 5;
+  // Responsive played-card size so 3..6 players never clip or overlap on desktop, portrait phone, OR phone landscape
+  const isPhoneLandscape = !portraitMode && viewportH < 560;
+  const useSmallTrickCards =
+    portraitMode || isPhoneLandscape || viewportH < 860 || playerCount >= 5;
   const trickCardSize: 'sm' | 'md' = useSmallTrickCards ? 'sm' : 'md';
   const cardWidthPx = isPhoneLandscape ? 54 : useSmallTrickCards ? 64 : 84;
   const cardTotalHeightPx = isPhoneLandscape ? 66 : useSmallTrickCards ? 116 : 146;
@@ -227,8 +297,8 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* ==================== TOP-LEFT TRUMP PEDESTAL ==================== */}
-      {isPhoneLandscape ? (
+      {/* ==================== TOP-LEFT TRUMP PEDESTAL (hidden on portrait: merged into Band 2 strip) ==================== */}
+      {!portraitMode && (isPhoneLandscape ? (
         <div className="pointer-events-auto absolute top-1 left-2 z-20 flex items-center gap-1.5 rounded-full walnut-surface brass-frame px-2.5 py-1 text-[10px]">
           <span className="font-semibold text-[#d9c396] whitespace-nowrap">
             {isEn ? 'Trump' : '王牌'}
@@ -359,9 +429,10 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           </div>
         ) : null}
       </div>
-      )}
+      ))}
 
-      {/* ==================== ROUND & BGA BID-BALANCE PILL ==================== */}
+      {/* ==================== ROUND & BGA BID-BALANCE PILL (hidden on portrait: merged into Band 2 strip) ==================== */}
+      {!portraitMode && (
       <div
         className={
           isPhoneLandscape
@@ -449,20 +520,58 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           )}
         </div>
       </div>
+      )}
+
+      {/* Portrait Led-Suit Pill pinned cleanly at the top edge of Band 4 */}
+      {portraitMode &&
+        (state.phase === 'playing' || state.phase === 'trick_resolve') && (
+          <div className="pointer-events-auto absolute top-1 left-1/2 z-20 -translate-x-1/2">
+            {state.ledSuit ? (
+              <div
+                className="lead-suit-pill inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold text-[#faf3e2] shadow-md backdrop-blur-xs"
+                style={{
+                  borderColor: `${SUIT_META[state.ledSuit].colorHex}b3`,
+                }}
+              >
+                <SuitCrest suit={state.ledSuit} size={11} />
+                <span className="whitespace-nowrap">
+                  {isEn
+                    ? `Led: ${getSuitName(state.ledSuit, 'en')}`
+                    : `领出：${SUIT_META[state.ledSuit].nameZh}`}
+                </span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/45 bg-[#0b1f1a]/88 px-2.5 py-0.5 text-[10px] font-medium text-[#dfd2b6] shadow-md">
+                <Compass className="h-2.5 w-2.5 text-[#e2be76]" />
+                <span className="whitespace-nowrap">
+                  {isEn ? 'Free Lead' : '自由出牌'}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
       {/* ==================== CENTER BRASS COMPASS RING & PLAYED TRICK ARENA ==================== */}
       <div
         className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center ${
-          isPhoneLandscape
-            ? 'top-[69%] w-[260px] h-[132px] scale-[0.64]'
-            : 'top-[56%] w-[360px] h-[256px] sm:w-[430px] sm:h-[284px] lg:w-[496px] lg:h-[328px]'
+          portraitMode
+            ? `top-[53%] w-[264px] h-[236px] ${
+                viewportH < 660 ? 'scale-[0.84]' : viewportH < 720 && playerCount >= 5 ? 'scale-[0.9]' : ''
+              }`
+            : isPhoneLandscape
+              ? 'top-[69%] w-[260px] h-[132px] scale-[0.64]'
+              : 'top-[56%] w-[360px] h-[256px] sm:w-[430px] sm:h-[284px] lg:w-[496px] lg:h-[328px]'
         }`}
       >
         {/* Etched Brass Compass-Rose Ring on Emerald Baize */}
         <svg
           viewBox="0 0 320 320"
           aria-hidden="true"
-          className="compass-rose-svg pointer-events-none absolute h-[250px] w-[250px] sm:h-[288px] sm:w-[288px] lg:h-[318px] lg:w-[318px] opacity-30"
+          className={`compass-rose-svg pointer-events-none absolute opacity-30 ${
+            portraitMode
+              ? 'h-[196px] w-[196px]'
+              : 'h-[250px] w-[250px] sm:h-[288px] sm:w-[288px] lg:h-[318px] lg:w-[318px]'
+          }`}
         >
           <defs>
             <radialGradient id="compass-glow" cx="50%" cy="50%" r="50%">
@@ -538,8 +647,8 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           />
         </svg>
 
-        {/* Led Suit Status Indicator at top edge of compass ring (merged into top-left pill on phoneLandscape) */}
-        {!isPhoneLandscape && (state.phase === 'playing' || state.phase === 'trick_resolve') && (
+        {/* Led Suit Status Indicator at top edge of compass ring (handled externally on portrait & phoneLandscape) */}
+        {!portraitMode && !isPhoneLandscape && (state.phase === 'playing' || state.phase === 'trick_resolve') && (
           <div className="pointer-events-auto absolute -top-2 left-1/2 z-20 -translate-x-1/2">
             {state.ledSuit ? (
               <div
@@ -575,20 +684,28 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               const relSeat =
                 (seatIdx - humanIndex + playerCount) % playerCount;
 
-              const slot = getTrickSlotPlacement(
-                playerCount,
-                relSeat,
-                cardWidthPx,
-                cardTotalHeightPx,
-              );
+              const slot = portraitMode
+                ? getPortraitTrickSlotPlacement(playerCount, relSeat)
+                : getTrickSlotPlacement(
+                    playerCount,
+                    relSeat,
+                    cardWidthPx,
+                    cardTotalHeightPx,
+                  );
 
               const origin = seatPositions[play.playerId] ?? {
                 xPct: 50,
                 yPct: 92,
               };
-              // Vector pointing from center (50, 56) toward player's seat for natural flight entry
-              const fromX = Math.round((origin.xPct - 50) * 3.8);
-              const fromY = Math.round((origin.yPct - 56) * 2.8);
+              // Vector pointing from center toward player's seat for natural flight entry
+              const fromX = portraitMode
+                ? Math.round(slot.x * 1.25)
+                : Math.round((origin.xPct - 50) * 3.8);
+              const fromY = portraitMode
+                ? relSeat === 0
+                  ? 135
+                  : -135
+                : Math.round((origin.yPct - 56) * 2.8);
 
               const isWinningPlay = Boolean(
                 liveEval &&
@@ -671,7 +788,9 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.22 }}
-              className="pointer-events-auto absolute -bottom-3 left-1/2 z-30 -translate-x-1/2 flex flex-col items-center gap-1"
+              className={`pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 flex flex-col items-center gap-1 ${
+                portraitMode ? 'bottom-0' : '-bottom-3'
+              }`}
             >
               <div
                 className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold shadow-[0_8px_24px_rgba(0,0,0,0.65)] ${

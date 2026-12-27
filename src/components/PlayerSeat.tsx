@@ -41,6 +41,7 @@ export interface PlayerSeatProps {
   onHoverPlaySound?: () => void;
   compact?: boolean;
   ultraCompact?: boolean;
+  portraitTile?: boolean;
   seatAlign?: 'left' | 'center' | 'right';
 }
 
@@ -72,6 +73,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   onHoverPlaySound,
   compact = false,
   ultraCompact = false,
+  portraitTile = false,
   seatAlign = 'center',
 }) => {
   const { lang, isEn } = useLanguage();
@@ -237,6 +239,146 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
       </span>
     </motion.div>
   );
+
+  // Dedicated zero-overlap equal-width tile for mobile portrait opponent dock
+  if (portraitTile) {
+    let miniBidBadge: React.ReactNode;
+    if (isSecretPending) {
+      miniBidBadge = hasSubmittedBid ? (
+        <span className="inline-flex items-center gap-0.5 rounded-full border border-[#c99c4a]/55 bg-[#2a1d3e]/85 px-1.5 py-[1px] text-[9px] font-semibold text-[#f5dfab]">
+          <Lock className="h-2.5 w-2.5 shrink-0 text-[#e2be76]" />
+          <span>{isEn ? 'Bid' : '已叫'}</span>
+        </span>
+      ) : (
+        <span className="inline-flex items-center rounded-full border border-[#c99c4a]/30 bg-[#0d221c]/80 px-1.5 py-[1px] text-[9px] font-medium text-[#b9aa8c]">
+          {state.phase === 'bidding' && (isCurrentTurn || state.config.biddingVisibility !== 'open')
+            ? isEn ? '…' : '思考'
+            : isEn ? 'Wait' : '待叫'}
+        </span>
+      );
+    } else if (player.bid !== null) {
+      const exactHit = player.tricksWon === player.bid;
+      const underBid = player.tricksWon < player.bid;
+      const tone = exactHit
+        ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
+        : underBid
+          ? 'border-amber-400/60 bg-amber-950/75 text-amber-100'
+          : 'border-rose-500/80 bg-rose-950/85 text-rose-100';
+      miniBidBadge = (
+        <span className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-[1px] font-mono-num text-[9px] font-bold leading-none ${tone}`}>
+          {exactHit && <Check className="h-2.5 w-2.5 shrink-0 text-emerald-300" />}
+          {!exactHit && !underBid && (
+            <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-rose-300" />
+          )}
+          <span>
+            {player.tricksWon}/{player.bid}
+          </span>
+        </span>
+      );
+    } else {
+      miniBidBadge = (
+        <span className="inline-flex items-center rounded-full border border-[#c99c4a]/30 bg-[#0d221c]/80 px-1.5 py-[1px] text-[9px] font-medium text-[#b9aa8c]">
+          {state.phase === 'bidding' && isCurrentTurn
+            ? isEn ? 'Bid…' : '思考'
+            : isEn ? 'Wait' : '待叫'}
+        </span>
+      );
+    }
+
+    return (
+      <div className="relative w-full min-w-0 select-none">
+        <div
+          className={`relative w-full rounded-xl walnut-surface px-2 py-1.5 transition-all duration-200 ${
+            isTrickWinner
+              ? 'border border-[#fde68a] shadow-[0_0_12px_rgba(226,190,118,0.42)]'
+              : isCurrentTurn
+                ? 'border border-[#e2be76] shadow-[0_0_10px_rgba(201,156,74,0.3)]'
+                : 'brass-frame'
+          }`}
+        >
+          {isTrickWinner && (
+            <div className="pointer-events-none absolute -top-2 right-1.5 z-20 inline-flex items-center gap-0.5 rounded-full border border-[#fff2c2] bg-[#5c3d0c] px-1.5 py-[1px] text-[8px] font-bold text-[#fff4d4] shadow">
+              <Trophy className="h-2 w-2 text-[#fde68a]" />
+              <span>{isEn ? 'Win' : '赢'}</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 min-w-0">
+            <CharacterAvatar
+              avatarKey={player.personaId ?? 'player'}
+              name={displayName}
+              accentColor={player.accentColor}
+              size="xs"
+              isActive={isCurrentTurn}
+              isDealer={isDealer}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1">
+                <span className="truncate text-[11px] font-bold leading-tight text-[#f7eed8]">
+                  {displayName}
+                </span>
+                <span className={`shrink-0 font-num text-[11px] font-bold leading-none ${scoreColorClass}`}>
+                  {player.score > 0 ? `+${player.score}` : player.score}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-1">
+                {miniBidBadge}
+                <span className="shrink-0 font-mono-num text-[9px] font-semibold text-[#cbb894]">
+                  {isEn ? `${effectiveHandCount}c` : `${effectiveHandCount}张`}
+                </span>
+              </div>
+            </div>
+
+            {hasForesightCard && foresightCard && (
+              <div className="shrink-0">
+                <PlayingCard
+                  card={foresightCard}
+                  size="xs"
+                  styleMode={state.config.cardStyle}
+                  isTrump={isForesightTrump}
+                />
+              </div>
+            )}
+          </div>
+
+          {onlineSeatInfo?.canToggleTakeover &&
+            (!onlineSeatInfo.connected || onlineSeatInfo.aiTakeover) && (
+              <div className="mt-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={onlineSeatInfo.onToggleTakeover}
+                  className={`rounded border px-1.5 py-[1px] text-[9px] font-semibold ${
+                    onlineSeatInfo.aiTakeover
+                      ? 'border-violet-300/75 bg-violet-950/80 text-violet-100'
+                      : 'border-amber-400/70 bg-amber-950/75 text-amber-100'
+                  }`}
+                >
+                  {onlineSeatInfo.aiTakeover
+                    ? isEn ? 'End AI' : '取消托管'
+                    : isEn ? 'AI Bot' : 'AI 托管'}
+                </button>
+              </div>
+            )}
+        </div>
+
+        {/* Non-blocking portrait bubble floats neatly below the opponent tile */}
+        <AnimatePresence>
+          {bubbleVisible && rawBubble?.text && (
+            <motion.div
+              key={`${player.id}-${rawBubble.expiresAt}`}
+              initial={{ opacity: 0, y: -3, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -3, scale: 0.94 }}
+              transition={{ duration: 0.16 }}
+              className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 z-30 w-max max-w-[140px] rounded-lg border border-[#e2be76]/80 bg-[#faf3e2] px-2 py-0.5 text-[10px] font-medium leading-snug text-[#2a1d14] shadow-lg"
+            >
+              <span className="block line-clamp-2">{rawBubble.text}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex flex-col items-center select-none">

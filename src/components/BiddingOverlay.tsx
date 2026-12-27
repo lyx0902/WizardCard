@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { EyeOff, Info, Keyboard, Lock } from 'lucide-react';
 import { isForesightRoundActive } from '../engine/gameReducer';
@@ -88,13 +88,27 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
     return sum;
   }, [isOpen, state.biddingOrder, state.bidsSubmitted]);
 
+  const [viewport, setViewport] = useState<{ w: number; h: number }>(() =>
+    typeof window !== 'undefined'
+      ? { w: window.innerWidth, h: window.innerHeight }
+      : { w: 1280, h: 900 },
+  );
+
+  useEffect(() => {
+    const onResize = () =>
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   const allOptions = useMemo(
     () => Array.from({ length: cardsDealt + 1 }, (_, i) => i),
     [cardsDealt],
   );
-  const isShortScreen =
-    typeof window !== 'undefined' ? window.innerHeight < 560 : false;
-  const compactGrid = cardsDealt > 12 || isShortScreen;
+  const isShortScreen = viewport.h < 560;
+  const isPortraitPhone = viewport.w < 680 && viewport.h > viewport.w;
+  const isCompactTray = isShortScreen || isPortraitPhone;
+  const compactGrid = cardsDealt > 12 || isCompactTray;
 
   return (
     <motion.div
@@ -103,28 +117,38 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
       exit={{ opacity: 0, y: 10, scale: 0.97 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       className={`w-full rounded-xl walnut-surface brass-frame text-[#f5ecd7] shadow-[0_14px_38px_rgba(0,0,0,0.68)] ${
-        isShortScreen ? 'px-2.5 py-1.5' : 'px-4 py-3'
+        isShortScreen ? 'px-2.5 py-1.5' : isPortraitPhone ? 'px-3 py-2' : 'px-4 py-3'
       }`}
     >
       {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <h3 className="font-display text-sm sm:text-base font-bold tracking-wide text-[#f5dfab]">
             {isEn ? 'Your Bid Prediction' : '你的预测叫分'}
           </h3>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/40 bg-[#102821]/90 px-2.5 py-0.5 text-[11px] font-medium text-[#e0d2b4]">
-            {(state.config.biddingVisibility === 'secret' || foresight) && (
-              <EyeOff className="h-3 w-3 text-[#e2be76]" />
-            )}
-            {state.config.biddingVisibility === 'hidden' && !foresight && (
-              <Lock className="h-3 w-3 text-[#e2be76]" />
-            )}
-            <span>{modeContextLabel}</span>
-          </span>
+          {(!isPortraitPhone ||
+            foresight ||
+            state.config.biddingVisibility !== 'open') && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/40 bg-[#102821]/90 px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-[#e0d2b4]">
+              {(state.config.biddingVisibility === 'secret' || foresight) && (
+                <EyeOff className="h-3 w-3 text-[#e2be76]" />
+              )}
+              {state.config.biddingVisibility === 'hidden' && !foresight && (
+                <Lock className="h-3 w-3 text-[#e2be76]" />
+              )}
+              <span>{modeContextLabel}</span>
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 text-[11px]">
-          {state.trumpSuit ? (
+        <div className="flex items-center gap-1.5 text-[11px]">
+          {isPortraitPhone && isOpen ? (
+            <span className="font-mono-num rounded-full border border-[#c99c4a]/35 bg-[#102821]/90 px-2 py-0.5 text-[10px] font-semibold text-[#e0d2b4] whitespace-nowrap">
+              {isEn
+                ? `Bids ${earlierSum}/${cardsDealt}`
+                : `已叫 ${earlierSum}/${cardsDealt}`}
+            </span>
+          ) : state.trumpSuit ? (
             <span
               data-suit-pill="true"
               className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold text-[#faf3e2]"
@@ -158,8 +182,8 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
         </div>
       </div>
 
-      {/* Earlier Bids Strip (hidden on short phone landscape so overlay stays sleek above hand) */}
-      {!isShortScreen && isOpen && state.biddingOrder.length > 0 && (
+      {/* Earlier Bids Strip (hidden on portrait/short landscape where opponent dock + Band 2 already display bids) */}
+      {!isCompactTray && isOpen && state.biddingOrder.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#c99c4a]/22 bg-[#0b1f1a]/75 px-2.5 py-1.5 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
             {state.biddingOrder.map((pid) => {
@@ -218,7 +242,7 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
       )}
 
       {/* Bid Selection Buttons Grid (0..cardsDealt) */}
-      <div className={`${isShortScreen ? 'mt-1.5' : 'mt-2.5'} flex flex-wrap items-center justify-center gap-1.5`}>
+      <div className={`${isCompactTray ? 'mt-2' : 'mt-2.5'} flex flex-wrap items-center justify-center gap-1.5`}>
         {allOptions.map((bid) => {
           const isForbidden = bid === forbiddenBid;
           const isLegal = legalSet.has(bid) && !isForbidden;
