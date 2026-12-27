@@ -22,10 +22,11 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        release {
-            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()) {
+    def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+    def hasReleaseKeystore = ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()
+    if (hasReleaseKeystore) {
+        signingConfigs {
+            release {
                 storeFile file(ksPath)
                 storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 keyAlias System.getenv("ANDROID_KEY_ALIAS")
@@ -36,13 +37,9 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()) {
-                signingConfig signingConfigs.release
-            } else {
-                // Fallback to debug signing so direct-install GitHub Release APKs always install cleanly
-                signingConfig signingConfigs.debug
-            }
+            // Use custom release keystore when configured via Secrets, otherwise debug-sign
+            // so direct-install GitHub Release APKs always install cleanly on Android devices.
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
