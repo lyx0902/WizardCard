@@ -11,6 +11,7 @@ import {
   Crown,
   Flame,
   Gauge,
+  Languages,
   Layers,
   LayoutGrid,
   Lock,
@@ -27,11 +28,17 @@ import {
 import { isForesightRoundActive } from '../engine/gameReducer';
 import {
   getForbiddenBid,
-  getIllegalCardReasonZh,
   getLegalBids,
   getLegalCards,
 } from '../engine/rules';
 import { getSortedStandings } from '../engine/scoring';
+import {
+  AI_PERSONAS_EN,
+  getIllegalCardReason,
+  getPlayerDisplayName,
+  getQuickChatPresets,
+  useLanguage,
+} from '../i18n';
 import type {
   AiPersonaId,
   Card,
@@ -42,7 +49,6 @@ import type {
 } from '../engine/types';
 import {
   copyTextToClipboard,
-  QUICK_CHAT_PRESETS,
   type RoomConnectionStatus,
   type RoomSeat,
 } from '../multiplayer';
@@ -81,6 +87,7 @@ export interface GameTableProps {
   onOpenCardGallery: () => void;
   onOpenRulesCodex: () => void;
   onToggleUiTheme: () => void;
+  onToggleLanguage: () => void;
   onToggleCardStyle: () => void;
   onCycleAiSpeed: () => void;
   onToggleAiThoughts: () => void;
@@ -112,10 +119,25 @@ const LENGTH_MODE_BADGE: Record<GameConfig['lengthMode'], string> = {
   custom: '自定义局',
 };
 
+const LENGTH_MODE_BADGE_EN: Record<GameConfig['lengthMode'], string> = {
+  standard: 'Standard',
+  amigoTournament: 'AMIGO 10R',
+  special6: 'Special 6',
+  first5: 'First 5',
+  first7: 'First 7',
+  custom: 'Custom',
+};
+
 const AI_SPEED_LABEL: Record<GameConfig['aiSpeed'], string> = {
   fast: '快',
   normal: '中',
   thoughtful: '慢',
+};
+
+const AI_SPEED_LABEL_EN: Record<GameConfig['aiSpeed'], string> = {
+  fast: 'Fast',
+  normal: 'Mid',
+  thoughtful: 'Slow',
 };
 
 function getOpponentSlots(playerCount: number): SeatSlot[] {
@@ -180,12 +202,14 @@ export const GameTable: React.FC<GameTableProps> = ({
   onOpenCardGallery,
   onOpenRulesCodex,
   onToggleUiTheme,
+  onToggleLanguage,
   onToggleCardStyle,
   onCycleAiSpeed,
   onToggleAiThoughts,
   onToggleSound,
   children,
 }) => {
+  const { lang, isEn } = useLanguage();
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
   const [copiedRoomInvite, setCopiedRoomInvite] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState<boolean>(() =>
@@ -333,15 +357,16 @@ export const GameTable: React.FC<GameTableProps> = ({
     for (const card of humanPlayer.hand) {
       reasons[card.id] = idSet.has(card.id)
         ? null
-        : getIllegalCardReasonZh(
+        : getIllegalCardReason(
             card,
             humanPlayer.hand,
             state.currentTrick,
             state.config,
+            lang,
           );
     }
     return { legalCardIds: idSet, illegalReasons: reasons };
-  }, [isHumanTurnToPlay, humanPlayer.hand, state.currentTrick, state.config]);
+  }, [isHumanTurnToPlay, humanPlayer.hand, state.currentTrick, state.config, lang]);
 
   const foresightActive = isForesightRoundActive(state);
   const trickWinnerId =
@@ -401,51 +426,71 @@ export const GameTable: React.FC<GameTableProps> = ({
   const variantBadges = useMemo(() => {
     const badges: string[] = [];
     if (state.config.lengthMode !== 'standard') {
-      badges.push(LENGTH_MODE_BADGE[state.config.lengthMode]);
+      badges.push(
+        isEn
+          ? LENGTH_MODE_BADGE_EN[state.config.lengthMode]
+          : LENGTH_MODE_BADGE[state.config.lengthMode],
+      );
     }
     if (state.config.evenBidRestriction === 'plusMinus1') {
-      badges.push('±1 禁平');
+      badges.push(isEn ? '±1 Hook' : '±1 禁平');
     } else if (state.config.evenBidRestriction === 'canadian') {
-      badges.push('加拿大规则');
+      badges.push(isEn ? 'Canadian' : '加拿大规则');
     }
     if (state.config.biddingVisibility === 'hidden') {
-      badges.push('隐藏叫分');
+      badges.push(isEn ? 'Hidden Bids' : '隐藏叫分');
     } else if (state.config.biddingVisibility === 'secret') {
-      badges.push('绝密叫分');
+      badges.push(isEn ? 'Secret Bids' : '绝密叫分');
     }
     if (state.config.foresightRound1) {
-      badges.push('预见首轮');
+      badges.push(isEn ? 'Foresight R1' : '预见首轮');
     }
     if (state.config.enableAnniversaryCards) {
-      badges.push('25周年扩展');
+      badges.push(isEn ? '25th Specials' : '25周年扩展');
     }
     if (badges.length === 0) {
-      badges.push(LENGTH_MODE_BADGE.standard);
+      badges.push(isEn ? LENGTH_MODE_BADGE_EN.standard : LENGTH_MODE_BADGE.standard);
     }
     return badges;
-  }, [state.config]);
+  }, [state.config, isEn]);
 
   // Top toolbar center phase prompt
   const phaseStatus = useMemo<{ text: string; highlight: boolean }>(() => {
     const playerById = (id: string | null) =>
       id ? state.players.find((p) => p.id === id) : undefined;
+    const pname = (p: Player | undefined, fallback: string) =>
+      p ? getPlayerDisplayName(p, lang) : fallback;
 
     switch (state.phase) {
       case 'werewolf_trump': {
         const ww = playerById(state.werewolfHolderId);
         return ww?.id === humanId
-          ? { text: '你抽到狼人 · 请指定本轮王牌', highlight: true }
+          ? {
+              text: isEn
+                ? 'Werewolf drawn · Choose Trump'
+                : '你抽到狼人 · 请指定本轮王牌',
+              highlight: true,
+            }
           : {
-              text: `${ww?.name ?? '玩家'} 正在以狼人指定王牌...`,
+              text: isEn
+                ? `${pname(ww, 'Player')} choosing trump via Werewolf...`
+                : `${pname(ww, '玩家')} 正在以狼人指定王牌...`,
               highlight: false,
             };
       }
       case 'dealer_trump': {
         const dealer = state.players[state.dealerIndex];
         return dealer?.id === humanId
-          ? { text: '你是发牌者 · 请指定本轮王牌', highlight: true }
+          ? {
+              text: isEn
+                ? 'Dealer · Choose Trump Suit'
+                : '你是发牌者 · 请指定本轮王牌',
+              highlight: true,
+            }
           : {
-              text: `发牌者 ${dealer?.name ?? ''} 正在选择王牌...`,
+              text: isEn
+                ? `Dealer ${pname(dealer, '')} choosing trump...`
+                : `发牌者 ${pname(dealer, '')} 正在选择王牌...`,
               highlight: false,
             };
       }
@@ -454,8 +499,8 @@ export const GameTable: React.FC<GameTableProps> = ({
           return {
             text:
               state.config.biddingVisibility === 'open'
-                ? '轮到你预测叫分'
-                : '请秘密提交本轮预测',
+                ? isEn ? 'Your Turn to Bid' : '轮到你预测叫分'
+                : isEn ? 'Submit Your Secret Bid' : '请秘密提交本轮预测',
             highlight: true,
           };
         }
@@ -464,48 +509,77 @@ export const GameTable: React.FC<GameTableProps> = ({
             state.biddingOrder[state.currentBidderIndex] ?? null,
           );
           return {
-            text: `轮到 ${bidder?.name ?? '对手'} 叫分...`,
+            text: isEn
+              ? `${pname(bidder, 'Opponent')} is bidding...`
+              : `轮到 ${pname(bidder, '对手')} 叫分...`,
             highlight: false,
           };
         }
-        return { text: '等待其他玩家提交预测...', highlight: false };
+        return {
+          text: isEn ? 'Waiting for secret bids...' : '等待其他玩家提交预测...',
+          highlight: false,
+        };
       }
       case 'playing': {
         if (isHumanTurnToPlay) {
-          return { text: '轮到你出牌', highlight: true };
+          return { text: isEn ? 'Your Turn to Play' : '轮到你出牌', highlight: true };
         }
         const cur = state.players[state.currentTurnIndex];
-        return { text: `轮到 ${cur?.name ?? '对手'} 出牌...`, highlight: false };
+        return {
+          text: isEn
+            ? `${pname(cur, 'Opponent')}'s turn...`
+            : `轮到 ${pname(cur, '对手')} 出牌...`,
+          highlight: false,
+        };
       }
       case 'trick_resolve':
         return {
-          text: `正在结算第 ${state.trickNumber} 墩...`,
+          text: isEn
+            ? `Resolving Trick ${state.trickNumber}...`
+            : `正在结算第 ${state.trickNumber} 墩...`,
           highlight: false,
         };
       case 'cloud_adjust': {
         const winner = playerById(state.pendingCloudAdjust?.winnerId ?? null);
         return winner?.id === humanId
-          ? { text: '云朵生效 · 请调整你的预测 (±1)', highlight: true }
+          ? {
+              text: isEn
+                ? 'Cloud · Adjust Your Bid (±1)'
+                : '云朵生效 · 请调整你的预测 (±1)',
+              highlight: true,
+            }
           : {
-              text: `${winner?.name ?? '胜者'} 正在调整云朵预测...`,
+              text: isEn
+                ? `${pname(winner, 'Winner')} adjusting bid via Cloud...`
+                : `${pname(winner, '胜者')} 正在调整云朵预测...`,
               highlight: false,
             };
       }
       case 'juggler_pass':
         return isJugglerPassPending
-          ? { text: '杂耍者生效 · 请选择 1 张牌传给左手边', highlight: true }
-          : { text: '等待其他玩家选择传牌...', highlight: false };
+          ? {
+              text: isEn
+                ? 'Juggler · Pick 1 Card to Pass Left'
+                : '杂耍者生效 · 请选择 1 张牌传给左手边',
+              highlight: true,
+            }
+          : {
+              text: isEn ? 'Waiting for Juggler card passes...' : '等待其他玩家选择传牌...',
+              highlight: false,
+            };
       case 'round_summary':
         return {
-          text: `第 ${state.roundIndex + 1} 轮结算完成`,
+          text: isEn
+            ? `Round ${state.roundIndex + 1} Scored`
+            : `第 ${state.roundIndex + 1} 轮结算完成`,
           highlight: false,
         };
       case 'game_over':
-        return { text: '对局结束', highlight: true };
+        return { text: isEn ? 'Match Complete' : '对局结束', highlight: true };
       default:
-        return { text: '对局准备中', highlight: false };
+        return { text: isEn ? 'Preparing Match' : '对局准备中', highlight: false };
     }
-  }, [state, humanId, isHumanTurnToBid, isHumanTurnToPlay, isJugglerPassPending]);
+  }, [state, humanId, isHumanTurnToBid, isHumanTurnToPlay, isJugglerPassPending, isEn, lang]);
 
   // Human own bid (visible to human even during hidden/secret bidding once submitted)
   const humanKnownBid =
@@ -528,8 +602,11 @@ export const GameTable: React.FC<GameTableProps> = ({
         ? 'text-rose-400'
         : 'text-[#efe4cb]';
 
+  const humanDisplayName = getPlayerDisplayName(humanPlayer, lang);
+  const quickChats = getQuickChatPresets(lang);
+
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col baize-surface relative text-[#f4ecd8]">
+    <div className="app-viewport w-screen overflow-hidden flex flex-col baize-surface relative text-[#f4ecd8]">
       {/* ==================== TOP WALNUT TOOLBAR ==================== */}
       <header
         className={`${
@@ -541,18 +618,24 @@ export const GameTable: React.FC<GameTableProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <SpecialCrest kind="wizard" size={18} />
             <span className="font-display text-sm font-bold tracking-wider text-[#f5dfab]">
-              巫师牌
+              {isEn ? 'Wizard' : '巫师牌'}
             </span>
           </div>
 
           <button
             type="button"
             onClick={handleBackClick}
-            title={onlineContext ? '退出联机房间并返回大厅' : '返回游戏大厅'}
+            title={
+              onlineContext
+                ? isEn ? 'Leave online room and return to lobby' : '退出联机房间并返回大厅'
+                : isEn ? 'Return to Lobby' : '返回游戏大厅'
+            }
             className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-1 text-[11px] font-medium text-[#e4d5b5] transition-colors hover:border-[#e2be76] hover:bg-[#2a1c12] hover:text-[#fff3d1] shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{onlineContext ? '退房' : '大厅'}</span>
+            <span>
+              {onlineContext ? (isEn ? 'Leave' : '退房') : isEn ? 'Lobby' : '大厅'}
+            </span>
           </button>
 
           {onlineContext && (
@@ -565,7 +648,11 @@ export const GameTable: React.FC<GameTableProps> = ({
                   window.setTimeout(() => setCopiedRoomInvite(false), 1800);
                 }
               }}
-              title="点击复制好友邀请链接（支持断线重连）"
+              title={
+                isEn
+                  ? 'Copy friend invite link (supports reconnect)'
+                  : '点击复制好友邀请链接（支持断线重连）'
+              }
               className="inline-flex items-center gap-1 rounded-md border border-emerald-400/55 bg-emerald-950/75 px-2 py-1 text-[11px] font-bold text-emerald-100 transition-colors hover:border-emerald-300 shrink-0"
             >
               <Wifi className="h-3 w-3 shrink-0" />
@@ -612,11 +699,15 @@ export const GameTable: React.FC<GameTableProps> = ({
           <button
             type="button"
             onClick={onOpenTruthPad}
-            title="打开真理之书记分簿 (快捷键 Tab)"
+            title={isEn ? 'Open Pad of Truth Scoreboard (Tab)' : '打开真理之书记分簿 (快捷键 Tab)'}
             className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/40 bg-[#172e26] px-2 py-1 text-[11px] font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#204236]"
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            <span>{phoneLandscape ? '记分' : '真理之书'}</span>
+            <span>
+              {phoneLandscape
+                ? isEn ? 'Score' : '记分'
+                : isEn ? 'Scoreboard' : '真理之书'}
+            </span>
             <span className="hidden xl:inline font-mono-num text-[9px] text-[#c7b38b]">
               (Tab)
             </span>
@@ -625,38 +716,57 @@ export const GameTable: React.FC<GameTableProps> = ({
           <button
             type="button"
             onClick={onOpenCardGallery}
-            title="浏览全部 60 张 AMIGO 原版卡面与 25 周年扩展卡牌"
+            title={
+              isEn
+                ? 'Browse all 60 AMIGO Original cards + 7 25th Anniversary specials'
+                : '浏览全部 60 张 AMIGO 原版卡面与 25 周年扩展卡牌'
+            }
             className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             <Layers className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-            {!phoneLandscape && <span className="hidden md:inline">卡牌图鉴</span>}
+            {!phoneLandscape && (
+              <span className="hidden md:inline">{isEn ? 'Gallery' : '卡牌图鉴'}</span>
+            )}
           </button>
 
           <button
             type="button"
             onClick={onOpenRulesCodex}
-            title="查阅完整规则与特殊牌图鉴"
+            title={isEn ? 'View Official Rules & Special Cards Codex' : '查阅完整规则与特殊牌图鉴'}
             className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             <BookMarked className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-            {!phoneLandscape && <span className="hidden md:inline">规则图鉴</span>}
+            {!phoneLandscape && (
+              <span className="hidden md:inline">{isEn ? 'Rules' : '规则图鉴'}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleLanguage}
+            title={isEn ? 'Switch to Chinese (中文)' : 'Switch to English (英文)'}
+            aria-label={isEn ? 'Switch language to Chinese' : '切换为英文界面'}
+            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-semibold text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
+          >
+            <Languages className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
+            <span>{isEn ? '中文' : 'EN'}</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleUiTheme}
-            title="切换页面主题风格（浅蓝极简 / 翡翠典藏）"
+            title={isEn ? 'Switch Theme (Azure Minimal / Emerald Classic)' : '切换页面主题风格（浅蓝极简 / 翡翠典藏）'}
             className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             {uiTheme === 'azure' ? (
               <>
                 <Sun className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-                <span>浅蓝</span>
+                <span>{isEn ? 'Azure' : '浅蓝'}</span>
               </>
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
-                <span>翡翠</span>
+                <span>{isEn ? 'Emerald' : '翡翠'}</span>
               </>
             )}
           </button>
@@ -664,23 +774,23 @@ export const GameTable: React.FC<GameTableProps> = ({
           <button
             type="button"
             onClick={onToggleCardStyle}
-            title="切换牌面风格（原版 AMIGO / 典藏重绘 / BGA 极清）"
+            title={isEn ? 'Switch Card Style (AMIGO Original / Grimoire / BGA Pro)' : '切换牌面风格（原版 AMIGO / 典藏重绘 / BGA 极清）'}
             className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             {state.config.cardStyle === 'original' ? (
               <>
                 <Crown className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
-                <span>原版</span>
+                <span>{isEn ? 'Orig' : '原版'}</span>
               </>
             ) : state.config.cardStyle === 'illustrated' ? (
               <>
                 <Palette className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-                <span>典藏</span>
+                <span>{isEn ? 'Art' : '典藏'}</span>
               </>
             ) : (
               <>
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-                <span>极清</span>
+                <span>{isEn ? 'BGA' : '极清'}</span>
               </>
             )}
           </button>
@@ -688,11 +798,15 @@ export const GameTable: React.FC<GameTableProps> = ({
           <button
             type="button"
             onClick={onCycleAiSpeed}
-            title="切换 AI 行动速度（快 / 中 / 慢）"
+            title={isEn ? 'Cycle AI Speed (Fast / Normal / Slow)' : '切换 AI 行动速度（快 / 中 / 慢）'}
             className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
           >
             <Gauge className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-            <span>{AI_SPEED_LABEL[state.config.aiSpeed]}</span>
+            <span>
+              {isEn
+                ? AI_SPEED_LABEL_EN[state.config.aiSpeed]
+                : AI_SPEED_LABEL[state.config.aiSpeed]}
+            </span>
           </button>
 
           {onlineContext ? (
@@ -700,7 +814,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               <button
                 type="button"
                 onClick={() => setChatMenuOpen((v) => !v)}
-                title="发送快捷牌桌气泡给好友"
+                title={isEn ? 'Send quick table chat bubble' : '发送快捷牌桌气泡给好友'}
                 className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                   chatMenuOpen
                     ? 'border-[#e2be76]/80 bg-[#2b2011] text-[#fff4d4]'
@@ -708,16 +822,18 @@ export const GameTable: React.FC<GameTableProps> = ({
                 }`}
               >
                 <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-                {!phoneLandscape && <span className="hidden sm:inline">气泡</span>}
+                {!phoneLandscape && (
+                  <span className="hidden sm:inline">{isEn ? 'Chat' : '气泡'}</span>
+                )}
               </button>
 
               {chatMenuOpen && (
                 <div className="absolute right-0 top-full mt-1.5 z-50 w-44 rounded-xl walnut-surface brass-frame p-1.5 shadow-2xl">
                   <div className="px-2 py-1 text-[10px] font-semibold text-[#b9a682]">
-                    发送牌桌互动气泡
+                    {isEn ? 'Quick Table Chat' : '发送牌桌互动气泡'}
                   </div>
                   <div className="flex flex-col gap-1">
-                    {QUICK_CHAT_PRESETS.map((phrase) => (
+                    {quickChats.map((phrase) => (
                       <button
                         key={phrase}
                         type="button"
@@ -738,7 +854,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             <button
               type="button"
               onClick={onToggleAiThoughts}
-              title="切换 AI 决策思考透视"
+              title={isEn ? 'Toggle AI Thought Inspector' : '切换 AI 决策思考透视'}
               className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                 state.config.showAiThoughts
                   ? 'border-emerald-400/75 bg-emerald-950/85 text-emerald-100'
@@ -746,14 +862,20 @@ export const GameTable: React.FC<GameTableProps> = ({
               }`}
             >
               <BrainCircuit className="h-3.5 w-3.5 shrink-0" />
-              {!phoneLandscape && <span className="hidden sm:inline">AI透视</span>}
+              {!phoneLandscape && (
+                <span className="hidden sm:inline">{isEn ? 'AI Mind' : 'AI透视'}</span>
+              )}
             </button>
           )}
 
           <button
             type="button"
             onClick={onToggleSound}
-            title={soundEnabled ? '静音' : '开启音效'}
+            title={
+              soundEnabled
+                ? isEn ? 'Mute' : '静音'
+                : isEn ? 'Unmute' : '开启音效'
+            }
             className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
               soundEnabled
                 ? 'border-[#c99c4a]/30 bg-[#1b130d] text-[#e5d7b8] hover:border-[#e2be76] hover:bg-[#291d14]'
@@ -765,13 +887,15 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : (
               <VolumeX className="h-3.5 w-3.5 shrink-0" />
             )}
-            {!phoneLandscape && <span className="hidden md:inline">音效</span>}
+            {!phoneLandscape && (
+              <span className="hidden md:inline">{isEn ? 'SFX' : '音效'}</span>
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => setSidePanelOpen((v) => !v)}
-            title="开关右侧实况面板 (快捷键 L)"
+            title={isEn ? 'Toggle Live Side Panel (L)' : '开关右侧实况面板 (快捷键 L)'}
             className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
               sidePanelOpen
                 ? 'border-[#e2be76]/75 bg-[#264639] text-[#fff2cc]'
@@ -783,7 +907,9 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : (
               <PanelRightOpen className="h-3.5 w-3.5 shrink-0" />
             )}
-            {!phoneLandscape && <span className="hidden sm:inline">实况</span>}
+            {!phoneLandscape && (
+              <span className="hidden sm:inline">{isEn ? 'Log' : '实况'}</span>
+            )}
           </button>
         </div>
       </header>
@@ -804,13 +930,17 @@ export const GameTable: React.FC<GameTableProps> = ({
             {/* Non-blocking portrait phone landscape suggestion banner */}
             {isPortraitPhone && !portraitTipDismissed && (
               <div className="pointer-events-auto absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-full border border-[#e2be76]/75 bg-[#1a110b]/95 px-3 py-1 text-[11px] font-semibold text-[#fff3ce] shadow-lg whitespace-nowrap">
-                <span>建议将手机横屏，手牌与牌桌更舒展</span>
+                <span>
+                  {isEn
+                    ? 'Rotate to landscape for the best tabletop view'
+                    : '建议将手机横屏，手牌与牌桌更舒展'}
+                </span>
                 <button
                   type="button"
                   onClick={() => setPortraitTipDismissed(true)}
                   className="rounded-full bg-[#362611] px-1.5 py-0.5 text-[10px] text-[#f5dfab]"
                 >
-                  知道了
+                  {isEn ? 'Got it' : '知道了'}
                 </button>
               </div>
             )}
@@ -833,7 +963,9 @@ export const GameTable: React.FC<GameTableProps> = ({
                 const isWinner = trickWinnerId === player.id;
                 const personaLabel = player.personaId
                   ? personaLabels?.[player.personaId] ??
-                    DEFAULT_PERSONA_LABELS[player.personaId]
+                    (isEn
+                      ? AI_PERSONAS_EN[player.personaId].tableLabelEn
+                      : DEFAULT_PERSONA_LABELS[player.personaId])
                   : undefined;
                 const onlineSeat = onlineContext?.seats.find((s) => s.playerId === player.id);
                 const onlineSeatInfo =
@@ -910,7 +1042,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 <div
                   className={`pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 ${
                     phoneLandscape
-                      ? 'bottom-1 w-[min(60%,430px)]'
+                      ? 'bottom-3 w-[min(58%,420px)]'
                       : 'bottom-2 w-[min(94%,640px)]'
                   }`}
                 >
@@ -928,7 +1060,7 @@ export const GameTable: React.FC<GameTableProps> = ({
 
           {/* ==================== BOTTOM HUMAN INFO STRIP + FANNED HAND ==================== */}
           <section
-            aria-label="你的手牌与状态区"
+            aria-label={isEn ? 'Your Hand & Status' : '你的手牌与状态区'}
             className={`hand-dock-backdrop relative z-20 shrink-0 flex flex-col items-center bg-gradient-to-t from-[#051410]/95 via-[#071b16]/72 to-transparent safe-area-bottom ${
               phoneLandscape ? 'pt-0' : 'pt-1'
             }`}
@@ -942,17 +1074,17 @@ export const GameTable: React.FC<GameTableProps> = ({
               <div className="flex items-center gap-2">
                 <CharacterAvatar
                   avatarKey="player"
-                  name={humanPlayer.name}
+                  name={humanDisplayName}
                   accentColor={humanPlayer.accentColor}
                   size="sm"
                   isActive={humanIsActive}
                   isDealer={humanIsDealer}
                 />
                 <span className="font-semibold text-[#faf1da]">
-                  {humanPlayer.name}
+                  {humanDisplayName}
                 </span>
                 <span className="rounded bg-[#c99c4a]/22 px-1.5 py-[1px] text-[10px] font-semibold text-[#f5dfab]">
-                  你
+                  {isEn ? 'You' : '你'}
                 </span>
               </div>
 
@@ -973,7 +1105,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                   {humanPlayer.score > 0
                     ? `+${humanPlayer.score}`
                     : humanPlayer.score}{' '}
-                  分
+                  {isEn ? 'pts' : '分'}
                 </span>
               </div>
 
@@ -981,7 +1113,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-400/55 bg-amber-950/75 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                   <Flame className="h-3 w-3 text-amber-300" />
                   <span className="font-mono-num">
-                    {humanPlayer.streak}连中
+                    {isEn ? `${humanPlayer.streak} streak` : `${humanPlayer.streak}连中`}
                   </span>
                 </span>
               )}
@@ -1013,20 +1145,23 @@ export const GameTable: React.FC<GameTableProps> = ({
                         <AlertTriangle className="h-3 w-3 text-rose-300" />
                       ) : null}
                       <span className="font-mono-num">
-                        已吃 {humanPlayer.tricksWon} /{' '}
-                        {humanIsSecretBid ? '密叫' : '叫'} {humanKnownBid}
+                        {isEn
+                          ? `Won ${humanPlayer.tricksWon} / ${humanIsSecretBid ? 'Secret' : 'Bid'} ${humanKnownBid}`
+                          : `已吃 ${humanPlayer.tricksWon} / ${humanIsSecretBid ? '密叫' : '叫'} ${humanKnownBid}`}
                       </span>
                     </span>
                   );
                 })()
               ) : (
                 <span className="rounded-full border border-[#c99c4a]/30 bg-[#0d221c] px-2.5 py-0.5 text-[11px] text-[#c3b393]">
-                  待叫分
+                  {isEn ? 'Pending Bid' : '待叫分'}
                 </span>
               )}
 
               <span className="font-mono-num text-[11px] text-[#bfb090]">
-                手牌 {humanPlayer.hand.length} 张
+                {isEn
+                  ? `${humanPlayer.hand.length} ${humanPlayer.hand.length === 1 ? 'card' : 'cards'}`
+                  : `手牌 ${humanPlayer.hand.length} 张`}
               </span>
             </div>
 
@@ -1068,14 +1203,22 @@ export const GameTable: React.FC<GameTableProps> = ({
               id="confirm-lobby-title"
               className="font-display text-base font-bold text-[#f5dfab]"
             >
-              {onlineContext ? '退出联机房间？' : '返回游戏大厅？'}
+              {onlineContext
+                ? isEn ? 'Leave Online Room?' : '退出联机房间？'
+                : isEn ? 'Return to Lobby?' : '返回游戏大厅？'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#d7c8a8]">
               {onlineContext
                 ? onlineContext.isHost
-                  ? `你是当前房主（房间 ${onlineContext.roomCode}），退出将解散本局联机房间。`
-                  : `当前对局正在进行中，退出后房主可开启 AI 临时托管，你随时可用房间码 ${onlineContext.roomCode} 重连回座。`
-                : `当前对局正在进行中（第 ${state.roundIndex + 1}/${state.roundSchedule.length} 轮），返回大厅将保留自动存档。`}
+                  ? isEn
+                    ? `You are the host of room ${onlineContext.roomCode}. Leaving will close the room for all players.`
+                    : `你是当前房主（房间 ${onlineContext.roomCode}），退出将解散本局联机房间。`
+                  : isEn
+                    ? `Match is in progress. The host can enable temporary AI takeover, and you can reconnect anytime with code ${onlineContext.roomCode}.`
+                    : `当前对局正在进行中，退出后房主可开启 AI 临时托管，你随时可用房间码 ${onlineContext.roomCode} 重连回座。`
+                : isEn
+                  ? `Match in progress (Round ${state.roundIndex + 1}/${state.roundSchedule.length}). Your progress will be auto-saved.`
+                  : `当前对局正在进行中（第 ${state.roundIndex + 1}/${state.roundSchedule.length} 轮），返回大厅将保留自动存档。`}
             </p>
             <div className="mt-4 flex items-center justify-end gap-2">
               <button
@@ -1083,7 +1226,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 onClick={() => setConfirmLobbyOpen(false)}
                 className="rounded-lg border border-[#c99c4a]/40 bg-[#1a120c] px-3.5 py-1.5 text-xs font-semibold text-[#e5d6b5] transition-colors hover:border-[#e2be76] hover:bg-[#2a1c12]"
               >
-                继续对局
+                {isEn ? 'Stay in Match' : '继续对局'}
               </button>
               <button
                 type="button"
@@ -1093,7 +1236,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 }}
                 className="rounded-lg border border-rose-400/75 bg-rose-900/90 px-3.5 py-1.5 text-xs font-semibold text-rose-50 transition-colors hover:bg-rose-800"
               >
-                确认返回大厅
+                {isEn ? 'Return to Lobby' : '确认返回大厅'}
               </button>
             </div>
           </div>

@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import { evaluateTrick } from '../engine/rules';
 import { SUIT_META, type GameState, type PlayedCard } from '../engine/types';
+import {
+  getPlayerDisplayName,
+  getSuitName,
+  getSuitRace,
+  useLanguage,
+} from '../i18n';
 import { PlayingCard } from './PlayingCard';
 import { NoTrumpCrest, SpecialCrest, SuitCrest } from './SuitCrest';
 
@@ -119,6 +125,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
   seatPositions,
   onToggleLastTrick,
 }) => {
+  const { lang, isEn } = useLanguage();
   const [viewportH, setViewportH] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerHeight : 900,
   );
@@ -223,7 +230,9 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
       {/* ==================== TOP-LEFT TRUMP PEDESTAL ==================== */}
       {isPhoneLandscape ? (
         <div className="pointer-events-auto absolute top-1 left-2 z-20 flex items-center gap-1.5 rounded-full walnut-surface brass-frame px-2.5 py-1 text-[10px]">
-          <span className="font-semibold text-[#d9c396] whitespace-nowrap">王牌</span>
+          <span className="font-semibold text-[#d9c396] whitespace-nowrap">
+            {isEn ? 'Trump' : '王牌'}
+          </span>
           {state.trumpSuit ? (
             <span
               data-suit-pill="true"
@@ -234,7 +243,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               }}
             >
               <SuitCrest suit={state.trumpSuit} size={10} className="text-white shrink-0" />
-              <span>{SUIT_META[state.trumpSuit].nameZh}</span>
+              <span>{getSuitName(state.trumpSuit, lang)}</span>
               {state.trumpCard?.kind === 'number' && (
                 <span className="font-mono-num opacity-90">{state.trumpCard.rank}</span>
               )}
@@ -242,7 +251,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/35 bg-[#122620]/90 px-2 py-0.5 font-semibold text-[#d6c7a7] whitespace-nowrap">
               <NoTrumpCrest size={10} />
-              <span>无王牌</span>
+              <span>{isEn ? 'No Trump' : '无王牌'}</span>
             </span>
           )}
           {(state.phase === 'playing' || state.phase === 'trick_resolve') && (
@@ -251,10 +260,14 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               {state.ledSuit ? (
                 <span className="inline-flex items-center gap-1 font-semibold text-[#f5dfab] whitespace-nowrap">
                   <SuitCrest suit={state.ledSuit} size={10} />
-                  <span>领 {SUIT_META[state.ledSuit].raceZh}</span>
+                  <span>
+                    {isEn ? `Led ${getSuitRace(state.ledSuit, 'en')}` : `领 ${SUIT_META[state.ledSuit].raceZh}`}
+                  </span>
                 </span>
               ) : (
-                <span className="font-medium text-[#d6c7a7] whitespace-nowrap">自由出牌</span>
+                <span className="font-medium text-[#d6c7a7] whitespace-nowrap">
+                  {isEn ? 'Free Lead' : '自由出牌'}
+                </span>
               )}
             </>
           )}
@@ -262,7 +275,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
       ) : (
       <div className="pointer-events-auto absolute top-2 left-2.5 z-20 flex flex-col items-center rounded-xl walnut-surface brass-frame px-2.5 py-1.5 min-w-[106px]">
         <span className="mb-1 text-[10px] font-semibold tracking-wider text-[#d9c396]">
-          本轮王牌
+          {isEn ? 'Trump' : '本轮王牌'}
         </span>
         <div className="relative flex items-center justify-center">
           {state.trumpCard ? (
@@ -282,7 +295,7 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
             >
               <NoTrumpCrest size={viewportH < 760 ? 20 : 26} />
               <span className="text-[9px] font-medium leading-tight text-[#b7a685]">
-                无翻牌
+                {isEn ? 'None' : '无翻牌'}
               </span>
             </div>
           )}
@@ -298,19 +311,23 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
                 borderColor: `${SUIT_META[state.trumpSuit].colorHex}99`,
                 backgroundColor: `${SUIT_META[state.trumpSuit].darkHex}cc`,
               }}
-              title={`本轮王牌：${SUIT_META[state.trumpSuit].nameZh}`}
+              title={
+                isEn
+                  ? `Trump Suit: ${getSuitName(state.trumpSuit, 'en')}`
+                  : `本轮王牌：${SUIT_META[state.trumpSuit].nameZh}`
+              }
             >
               <SuitCrest
                 suit={state.trumpSuit}
                 size={12}
                 className="text-white shrink-0"
               />
-              <span>{SUIT_META[state.trumpSuit].nameZh}</span>
+              <span>{getSuitName(state.trumpSuit, lang)}</span>
             </div>
           ) : (
             <div className="flex items-center justify-center gap-1 rounded-md border border-[#c99c4a]/35 bg-[#122620]/90 px-2 py-0.5 text-[10px] font-semibold text-[#d6c7a7] whitespace-nowrap">
               <NoTrumpCrest size={12} />
-              <span>无王牌</span>
+              <span>{isEn ? 'No Trump' : '无王牌'}</span>
             </div>
           )}
         </div>
@@ -318,19 +335,27 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
         {/* Werewolf swap or Dealer trump-choice annotation */}
         {werewolfHolder ? (
           <div
-            title={`${werewolfHolder.name} 使用狼人互换并指定王牌`}
+            title={
+              isEn
+                ? `${getPlayerDisplayName(werewolfHolder, 'en')} swapped Werewolf and chose trump`
+                : `${werewolfHolder.name} 使用狼人互换并指定王牌`
+            }
             className="mt-1 inline-flex items-center gap-1 rounded-full border border-violet-400/50 bg-violet-950/80 px-1.5 py-0.5 text-[9px] font-semibold text-violet-200"
           >
             <SpecialCrest kind="werewolf" size={10} />
-            <span>狼人换王</span>
+            <span>{isEn ? 'Werewolf' : '狼人换王'}</span>
           </div>
         ) : trumpChooser ? (
           <div
-            title={`由发牌人 ${trumpChooser.name} 指定王牌`}
+            title={
+              isEn
+                ? `Trump chosen by dealer ${getPlayerDisplayName(trumpChooser, 'en')}`
+                : `由发牌人 ${trumpChooser.name} 指定王牌`
+            }
             className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#e2be76]/55 bg-[#463110]/85 px-1.5 py-0.5 text-[9px] font-semibold text-[#f5dfab]"
           >
             <Crown className="h-2.5 w-2.5 text-[#fde68a]" />
-            <span>庄家定王</span>
+            <span>{isEn ? 'Dealer Pick' : '庄家定王'}</span>
           </div>
         ) : null}
       </div>
@@ -351,8 +376,12 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
         >
           <span className="font-mono-num font-semibold tracking-tight whitespace-nowrap text-[#f5dfab]">
             {isPhoneLandscape
-              ? `R${state.roundIndex + 1}/${state.roundSchedule.length} · ${cardsDealt}张 · 墩${state.trickNumber}`
-              : `第 ${state.roundIndex + 1}/${state.roundSchedule.length} 轮 · ${cardsDealt} 张 · 第 ${state.trickNumber} 墩`}
+              ? isEn
+                ? `R${state.roundIndex + 1}/${state.roundSchedule.length} · ${cardsDealt}c · T${state.trickNumber}`
+                : `R${state.roundIndex + 1}/${state.roundSchedule.length} · ${cardsDealt}张 · 墩${state.trickNumber}`
+              : isEn
+                ? `Round ${state.roundIndex + 1}/${state.roundSchedule.length} · ${cardsDealt} ${cardsDealt === 1 ? 'Card' : 'Cards'} · Trick ${state.trickNumber}`
+                : `第 ${state.roundIndex + 1}/${state.roundSchedule.length} 轮 · ${cardsDealt} 张 · 第 ${state.trickNumber} 墩`}
           </span>
 
           <span
@@ -363,39 +392,41 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
           {isSecretUnrevealed ? (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-violet-200">
               <EyeOff className="h-3.5 w-3.5 text-violet-300" />
-              <span>绝密叫分模式 · 轮末揭晓</span>
+              <span>{isEn ? 'Secret Bids · Reveal at Scoring' : '绝密叫分模式 · 轮末揭晓'}</span>
             </span>
           ) : isHiddenUnrevealed ? (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-[#f5dfab]">
               <Lock className="h-3.5 w-3.5 text-[#e2be76]" />
               <span className="font-mono-num">
-                隐藏叫分中 ({submittedCount}/{playerCount})
+                {isEn
+                  ? `Hidden Bids (${submittedCount}/${playerCount})`
+                  : `隐藏叫分中 (${submittedCount}/${playerCount})`}
               </span>
             </span>
           ) : showOpenBidBalance ? (
             <div className="flex items-center gap-1.5 whitespace-nowrap">
               <span className="font-mono-num text-[11px] text-[#ded1b4]">
-                已叫总和{' '}
+                {isEn ? 'Bids ' : '已叫总和 '}
                 <strong className="font-bold text-[#fff3d1]">{totalBids}</strong>{' '}
                 / {cardsDealt}
               </span>
               {bidDiff > 0 ? (
                 <span className="rounded-full border border-amber-500/65 bg-rose-950/90 px-2 py-0.5 font-mono-num text-[10px] font-bold leading-none text-amber-200">
-                  超叫 +{bidDiff}
+                  {isEn ? `Over +${bidDiff}` : `超叫 +${bidDiff}`}
                 </span>
               ) : bidDiff < 0 ? (
                 <span className="rounded-full border border-sky-400/60 bg-blue-950/90 px-2 py-0.5 font-mono-num text-[10px] font-bold leading-none text-sky-200">
-                  欠叫 {bidDiff}
+                  {isEn ? `Under ${bidDiff}` : `欠叫 ${bidDiff}`}
                 </span>
               ) : (
                 <span className="rounded-full border border-[#e2be76]/75 bg-emerald-950/90 px-2 py-0.5 text-[10px] font-bold leading-none text-emerald-200">
-                  平叫
+                  {isEn ? 'Even' : '平叫'}
                 </span>
               )}
             </div>
           ) : (
             <span className="whitespace-nowrap text-[11px] text-[#b9a888]">
-              等待本轮叫分
+              {isEn ? 'Awaiting bids' : '等待本轮叫分'}
             </span>
           )}
 
@@ -408,11 +439,11 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               <button
                 type="button"
                 onClick={onToggleLastTrick}
-                title="在实况面板中查看上一墩"
+                title={isEn ? 'Inspect last trick in Side Panel' : '在实况面板中查看上一墩'}
                 className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/45 bg-[#123027]/85 px-2 py-0.5 text-[10px] font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#1a4337]"
               >
                 <History className="h-3 w-3" />
-                <span>上一墩</span>
+                <span>{isEn ? 'Last' : '上一墩'}</span>
               </button>
             </>
           )}
@@ -519,13 +550,17 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               >
                 <SuitCrest suit={state.ledSuit} size={13} />
                 <span className="whitespace-nowrap">
-                  领出花色：{SUIT_META[state.ledSuit].nameZh}
+                  {isEn
+                    ? `Led Suit: ${getSuitName(state.ledSuit, 'en')}`
+                    : `领出花色：${SUIT_META[state.ledSuit].nameZh}`}
                 </span>
               </div>
             ) : (
               <div className="inline-flex items-center gap-1.5 rounded-full border border-[#c99c4a]/45 bg-[#0b1f1a]/88 px-3 py-0.5 text-[11px] font-medium text-[#dfd2b6] shadow-md">
                 <Compass className="h-3 w-3 text-[#e2be76]" />
-                <span className="whitespace-nowrap">自由出牌</span>
+                <span className="whitespace-nowrap">
+                  {isEn ? 'Free Lead' : '自由出牌'}
+                </span>
               </div>
             )}
           </div>
@@ -613,11 +648,11 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
                       <Crown className="h-2.5 w-2.5 shrink-0 text-[#fde68a]" />
                     )}
                     <span className="truncate">
-                      {player?.name ?? play.playerId}
+                      {player ? getPlayerDisplayName(player, lang) : play.playerId}
                     </span>
                     {isLeadCard && !isWinningPlay && (
                       <span className="shrink-0 rounded bg-[#c99c4a]/25 px-1 text-[8px] text-[#e2be76]">
-                        领
+                        {isEn ? 'L' : '领'}
                       </span>
                     )}
                   </div>
@@ -651,21 +686,28 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
                   <>
                     <SpecialCrest kind="bomb" size={15} />
                     <span>
-                      炸弹引爆 · 本墩作废（由{' '}
-                      {resolvedNextLeader?.name ?? '下一位'} 继续领出）
+                      {isEn
+                        ? `Bomb! Trick cancelled (${resolvedNextLeader ? getPlayerDisplayName(resolvedNextLeader, 'en') : 'Next'} leads)`
+                        : `炸弹引爆 · 本墩作废（由 ${resolvedNextLeader?.name ?? '下一位'} 继续领出）`}
                     </span>
                   </>
                 ) : resolvedTrick.hadDragonFairyInversion ? (
                   <>
                     <SpecialCrest kind="fairy" size={15} />
                     <span>
-                      仙女逆转巨龙！{resolvedWinner?.name ?? '胜者'} 赢得本墩
+                      {isEn
+                        ? `Fairy slays Dragon! ${resolvedWinner ? getPlayerDisplayName(resolvedWinner, 'en') : 'Winner'} wins the trick`
+                        : `仙女逆转巨龙！${resolvedWinner?.name ?? '胜者'} 赢得本墩`}
                     </span>
                   </>
                 ) : (
                   <>
                     <Trophy className="h-3.5 w-3.5 text-[#fde68a]" />
-                    <span>{resolvedWinner?.name ?? '胜者'} 赢得本墩</span>
+                    <span>
+                      {isEn
+                        ? `${resolvedWinner ? getPlayerDisplayName(resolvedWinner, 'en') : 'Winner'} won the trick`
+                        : `${resolvedWinner?.name ?? '胜者'} 赢得本墩`}
+                    </span>
                   </>
                 )}
               </div>
@@ -676,13 +718,13 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
                   {resolvedTrick.triggeredCloud && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/65 bg-sky-950/90 px-2.5 py-0.5 text-[10px] font-semibold text-sky-200 shadow">
                       <SpecialCrest kind="cloud" size={11} />
-                      <span>云朵触发：待调整预测</span>
+                      <span>{isEn ? 'Cloud: Bid Adjust' : '云朵触发：待调整预测'}</span>
                     </span>
                   )}
                   {resolvedTrick.triggeredJuggler && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/65 bg-amber-950/90 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200 shadow">
                       <SpecialCrest kind="juggler" size={11} />
-                      <span>杂耍者触发：待向左传牌</span>
+                      <span>{isEn ? 'Juggler: Pass Left' : '杂耍者触发：待向左传牌'}</span>
                     </span>
                   )}
                 </div>

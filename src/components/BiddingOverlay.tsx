@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { EyeOff, Info, Keyboard, Lock } from 'lucide-react';
 import { isForesightRoundActive } from '../engine/gameReducer';
 import { SUIT_META, type GameState } from '../engine/types';
+import { getPlayerDisplayName, getSuitName, useLanguage } from '../i18n';
 import { NoTrumpCrest, SuitCrest } from './SuitCrest';
 
 export interface BiddingOverlayProps {
@@ -20,6 +21,7 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
   forbiddenBid,
   onSubmitBid,
 }) => {
+  const { lang, isEn } = useLanguage();
   const cardsDealt = state.roundSchedule[state.roundIndex] ?? 0;
   const legalSet = useMemo(() => new Set(legalBids), [legalBids]);
   const foresight = isForesightRoundActive(state);
@@ -56,18 +58,22 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
   }, [cardsDealt, legalSet, onSubmitBid]);
 
   const modeContextLabel = foresight
-    ? '预见首轮 · 参考对手明牌盲叫'
+    ? isEn ? 'Foresight R1 · Bid from visible opponent cards' : '预见首轮 · 参考对手明牌盲叫'
     : state.config.biddingVisibility === 'hidden'
-      ? '隐藏同步叫分 · 全员落定后公开'
+      ? isEn ? 'Hidden Bids · Revealed before Trick 1' : '隐藏同步叫分 · 全员落定后公开'
       : state.config.biddingVisibility === 'secret'
-        ? '绝密同步叫分 · 轮末结算时揭晓'
-        : '公开顺时针叫分';
+        ? isEn ? 'Secret Bids · Revealed at scoring' : '绝密同步叫分 · 轮末结算时揭晓'
+        : isEn ? 'Open Clockwise Bidding' : '公开顺时针叫分';
 
   const forbiddenReason =
     forbiddenBid !== null
       ? state.config.evenBidRestriction === 'canadian'
-        ? `加拿大规则生效：作为唯一领先的庄家，本轮总叫分不可等于 ${cardsDealt}，因此禁叫 ${forbiddenBid} 墩（0 墩始终合法）。`
-        : `±1 不可相等规则生效：本轮所有玩家总叫分不可等于 ${cardsDealt}，因此庄家禁叫 ${forbiddenBid} 墩。`
+        ? isEn
+          ? `Canadian Rule: As sole 1st-place dealer, total bids cannot equal ${cardsDealt} — bid ${forbiddenBid} is forbidden (0 is always legal).`
+          : `加拿大规则生效：作为唯一领先的庄家，本轮总叫分不可等于 ${cardsDealt}，因此禁叫 ${forbiddenBid} 墩（0 墩始终合法）。`
+        : isEn
+          ? `±1 Hook Rule: Total bids cannot equal ${cardsDealt} — dealer cannot bid ${forbiddenBid}.`
+          : `±1 不可相等规则生效：本轮所有玩家总叫分不可等于 ${cardsDealt}，因此庄家禁叫 ${forbiddenBid} 墩。`
       : null;
 
   const isOpen = state.config.biddingVisibility === 'open';
@@ -97,14 +103,14 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
       exit={{ opacity: 0, y: 10, scale: 0.97 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       className={`w-full rounded-xl walnut-surface brass-frame text-[#f5ecd7] shadow-[0_14px_38px_rgba(0,0,0,0.68)] ${
-        isShortScreen ? 'px-3 py-2' : 'px-4 py-3'
+        isShortScreen ? 'px-2.5 py-1.5' : 'px-4 py-3'
       }`}
     >
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-display text-sm sm:text-base font-bold tracking-wide text-[#f5dfab]">
-            你的预测叫分
+            {isEn ? 'Your Bid Prediction' : '你的预测叫分'}
           </h3>
           <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/40 bg-[#102821]/90 px-2.5 py-0.5 text-[11px] font-medium text-[#e0d2b4]">
             {(state.config.biddingVisibility === 'secret' || foresight) && (
@@ -132,19 +138,21 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
                 size={11}
                 className="text-white"
               />
-              <span>{SUIT_META[state.trumpSuit].nameZh}</span>
+              <span>{getSuitName(state.trumpSuit, lang)}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/35 bg-[#122620]/90 px-2 py-0.5 text-[#d6c7a7]">
               <NoTrumpCrest size={11} />
-              <span>无王牌</span>
+              <span>{isEn ? 'No Trump' : '无王牌'}</span>
             </span>
           )}
 
           {cardsDealt <= 9 && (
             <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-[#b4a483]">
               <Keyboard className="h-3 w-3 text-[#c99c4a]" />
-              <span className="font-mono-num">按键 0-{cardsDealt}</span>
+              <span className="font-mono-num">
+                {isEn ? `Keys 0-${cardsDealt}` : `按键 0-${cardsDealt}`}
+              </span>
             </span>
           )}
         </div>
@@ -167,7 +175,7 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
                     className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#172f28]/90 px-2 py-0.5 text-[#ebdcb9]"
                   >
                     <span className="max-w-[68px] truncate text-[#c4b494]">
-                      {p.name}
+                      {getPlayerDisplayName(p, lang)}
                     </span>
                     <strong className="font-mono-num font-bold text-[#fde68a]">
                       {bidVal}
@@ -182,7 +190,7 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
                     key={pid}
                     className="inline-flex items-center rounded-md border border-[#f5dfab]/75 bg-[#46310e]/90 px-2 py-0.5 font-semibold text-[#fff3ce]"
                   >
-                    轮到你
+                    {isEn ? 'Your turn' : '轮到你'}
                   </span>
                 );
               }
@@ -192,21 +200,25 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
                   key={pid}
                   className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/15 bg-[#0e201b]/70 px-2 py-0.5 text-[#8a7c62]"
                 >
-                  <span className="max-w-[68px] truncate">{p.name}</span>
-                  <span>待叫</span>
+                  <span className="max-w-[68px] truncate">
+                    {getPlayerDisplayName(p, lang)}
+                  </span>
+                  <span>{isEn ? 'Pending' : '待叫'}</span>
                 </span>
               );
             })}
           </div>
 
           <span className="font-mono-num text-[11px] font-semibold text-[#d9c8a5] whitespace-nowrap">
-            当前已叫 {earlierSum} / {cardsDealt}
+            {isEn
+              ? `Bids ${earlierSum} / ${cardsDealt}`
+              : `当前已叫 ${earlierSum} / ${cardsDealt}`}
           </span>
         </div>
       )}
 
       {/* Bid Selection Buttons Grid (0..cardsDealt) */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+      <div className={`${isShortScreen ? 'mt-1.5' : 'mt-2.5'} flex flex-wrap items-center justify-center gap-1.5`}>
         {allOptions.map((bid) => {
           const isForbidden = bid === forbiddenBid;
           const isLegal = legalSet.has(bid) && !isForbidden;
@@ -222,7 +234,9 @@ export const BiddingOverlay: React.FC<BiddingOverlayProps> = ({
               title={
                 isForbidden && forbiddenReason
                   ? forbiddenReason
-                  : `预测本轮赢得 ${bid} 墩`
+                  : isEn
+                    ? `Bid ${bid} trick${bid === 1 ? '' : 's'}`
+                    : `预测本轮赢得 ${bid} 墩`
               }
               className={[
                 'relative inline-flex items-center justify-center rounded-lg font-num font-bold transition-all duration-150 select-none',

@@ -10,6 +10,7 @@ import {
   Feather,
   Flame,
   History,
+  Languages,
   Layers,
   LayoutGrid,
   Lock,
@@ -50,6 +51,14 @@ import {
   getMaxCardsPerPlayer,
 } from '../engine/variants';
 import { ACHIEVEMENTS } from '../storage/persistence';
+import {
+  getAchievementLocalized,
+  getPersonaLocalized,
+  getSpecialCardInfo,
+  LENGTH_SHORT_NAMES_EN,
+  localizeSeatName,
+  useLanguage,
+} from '../i18n';
 import { CharacterAvatar } from './CharacterAvatar';
 import { SpecialCrest } from './SuitCrest';
 
@@ -61,6 +70,7 @@ export interface LobbyScreenProps {
   selectedPersonas: AiPersonaId[];
   uiTheme: UiTheme;
   onChangeUiTheme: (theme: UiTheme) => void;
+  onToggleLanguage: () => void;
   onUpdatePlayerName: (name: string) => void;
   onChangeConfig: (config: GameConfig) => void;
   onChangeSelectedPersonas: (personas: AiPersonaId[]) => void;
@@ -84,47 +94,59 @@ const DIFFICULTY_STYLES: Record<AiDifficulty, string> = {
 
 const TABLE_PRESETS: ReadonlyArray<{
   id: string;
-  label: string;
-  desc: string;
+  labelZh: string;
+  labelEn: string;
+  descZh: string;
+  descEn: string;
   priority: readonly AiPersonaId[];
 }> = [
   {
     id: 'balanced',
-    label: '标准均衡桌',
-    desc: '攻守兼备，经典策略对弈',
+    labelZh: '标准均衡桌',
+    labelEn: 'Balanced',
+    descZh: '攻守兼备，经典策略对弈',
+    descEn: 'Well-rounded classic strategy table',
     priority: ['viktor', 'camilla', 'elene', 'merlin', 'luna', 'felix'],
   },
   {
     id: 'grandmaster',
-    label: '宗师试炼桌',
-    desc: '高压博弈，硬核卡点试炼',
+    labelZh: '宗师试炼桌',
+    labelEn: 'Grandmaster',
+    descZh: '高压博弈，硬核卡点试炼',
+    descEn: 'High-pressure competitive AI gauntlet',
     priority: ['viktor', 'merlin', 'camilla', 'elene', 'felix', 'luna'],
   },
   {
     id: 'chaos',
-    label: '欢脱乱斗桌',
-    desc: '激进抢墩，充满戏剧反转',
+    labelZh: '欢脱乱斗桌',
+    labelEn: 'Chaos',
+    descZh: '激进抢墩，充满戏剧反转',
+    descEn: 'Aggressive bids and wild trick swings',
     priority: ['felix', 'camilla', 'luna', 'merlin', 'elene', 'viktor'],
   },
   {
     id: 'casual',
-    label: '轻松热身桌',
-    desc: '节奏温和，适合熟悉变体',
+    labelZh: '轻松热身桌',
+    labelEn: 'Casual',
+    descZh: '节奏温和，适合熟悉变体',
+    descEn: 'Relaxed pace for learning variants',
     priority: ['luna', 'elene', 'felix', 'merlin', 'camilla', 'viktor'],
   },
 ];
 
 const LENGTH_MODE_OPTIONS: ReadonlyArray<{
   id: GameLengthMode;
-  label: string;
-  sublabel: string;
+  labelZh: string;
+  labelEn: string;
+  sublabelZh: string;
+  sublabelEn: string;
 }> = [
-  { id: 'standard', label: '标准完整局', sublabel: '1张至满张' },
-  { id: 'amigoTournament', label: 'AMIGO 锦标赛 (10轮)', sublabel: '官方赛制' },
-  { id: 'special6', label: 'BGA 精选 6 轮', sublabel: '中盘精华' },
-  { id: 'first5', label: '前 5 轮快速', sublabel: '1-5 张热身' },
-  { id: 'first7', label: '前 7 轮进阶', sublabel: '1-7 张轻量' },
-  { id: 'custom', label: '自定义', sublabel: '自选轮次' },
+  { id: 'standard', labelZh: '标准完整局', labelEn: 'Standard Full', sublabelZh: '1张至满张', sublabelEn: '1 to full deck' },
+  { id: 'amigoTournament', labelZh: 'AMIGO 锦标赛 (10轮)', labelEn: 'AMIGO Tournament (10R)', sublabelZh: '官方赛制', sublabelEn: 'Official circuit' },
+  { id: 'special6', labelZh: 'BGA 精选 6 轮', labelEn: 'BGA Special 6', sublabelZh: '中盘精华', sublabelEn: 'Curated 6 rounds' },
+  { id: 'first5', labelZh: '前 5 轮快速', labelEn: 'First 5 Quick', sublabelZh: '1-5 张热身', sublabelEn: '1-5 card warm-up' },
+  { id: 'first7', labelZh: '前 7 轮进阶', labelEn: 'First 7 Classic', sublabelZh: '1-7 张轻量', sublabelEn: '1-7 card mid' },
+  { id: 'custom', labelZh: '自定义', labelEn: 'Custom', sublabelZh: '自选轮次', sublabelEn: 'Pick any rounds' },
 ];
 
 const LENGTH_SHORT_NAMES: Record<GameLengthMode, string> = {
@@ -138,33 +160,61 @@ const LENGTH_SHORT_NAMES: Record<GameLengthMode, string> = {
 
 const BIDDING_VISIBILITY_OPTIONS: ReadonlyArray<{
   id: BiddingVisibility;
-  label: string;
-  desc: string;
+  labelZh: string;
+  labelEn: string;
+  descZh: string;
+  descEn: string;
 }> = [
-  { id: 'open', label: '标准公开叫分', desc: '顺时针依次公开报墩' },
+  {
+    id: 'open',
+    labelZh: '标准公开叫分',
+    labelEn: 'Open Bidding',
+    descZh: '顺时针依次公开报墩',
+    descEn: 'Sequential clockwise visible bids',
+  },
   {
     id: 'hidden',
-    label: 'BGA 隐藏叫分（同时亮出）',
-    desc: '全员暗叫，第一墩前亮牌',
+    labelZh: 'BGA 隐藏叫分（同时亮出）',
+    labelEn: 'BGA Hidden (Reveal Before Play)',
+    descZh: '全员暗叫，第一墩前亮牌',
+    descEn: 'Simultaneous secret bids revealed before Trick 1',
   },
   {
     id: 'secret',
-    label: 'BGA 绝密叫分（轮末揭晓）',
-    desc: '全程隐藏，轮末结算揭晓',
+    labelZh: 'BGA 绝密叫分（轮末揭晓）',
+    labelEn: 'BGA Secret (Reveal at Scoring)',
+    descZh: '全程隐藏，轮末结算揭晓',
+    descEn: 'Bids stay hidden until round scoring',
   },
 ];
 
 const EVEN_BID_OPTIONS: ReadonlyArray<{
   id: EvenBidRestriction;
-  label: string;
-  desc: string;
+  labelZh: string;
+  labelEn: string;
+  descZh: string;
+  descEn: string;
 }> = [
-  { id: 'none', label: '经典无限制', desc: '总叫墩可等于本轮墩数' },
-  { id: 'plusMinus1', label: 'BGA ±1 不可相等', desc: '末位庄家禁叫凑平数' },
+  {
+    id: 'none',
+    labelZh: '经典无限制',
+    labelEn: 'Standard (No Hook)',
+    descZh: '总叫墩可等于本轮墩数',
+    descEn: 'Total bids may equal tricks dealt',
+  },
+  {
+    id: 'plusMinus1',
+    labelZh: 'BGA ±1 不可相等',
+    labelEn: 'BGA ±1 Hook Rule',
+    descZh: '末位庄家禁叫凑平数',
+    descEn: 'Dealer cannot make total bids equal tricks',
+  },
   {
     id: 'canadian',
-    label: '官方加拿大规则',
-    desc: '仅独自领跑庄家受限，0 永不禁止',
+    labelZh: '官方加拿大规则',
+    labelEn: 'Official Canadian Rule',
+    descZh: '仅独自领跑庄家受限，0 永不禁止',
+    descEn: 'Only sole 1st-place dealer restricted; 0 always legal',
   },
 ];
 
@@ -218,6 +268,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   selectedPersonas,
   uiTheme,
   onChangeUiTheme,
+  onToggleLanguage,
   onUpdatePlayerName,
   onChangeConfig,
   onChangeSelectedPersonas,
@@ -231,6 +282,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onToggleSound,
   onChangeVolume,
 }) => {
+  const { lang, isEn } = useLanguage();
   const [careerOpen, setCareerOpen] = useState(false);
   const [careerTab, setCareerTab] = useState<'achievements' | 'history'>('achievements');
   const [hoveredSpecial, setHoveredSpecial] = useState<SpecialCardKind>('dragon');
@@ -432,120 +484,184 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     savedGame?.players.find((p) => p.isHuman)?.score ?? 0;
 
   // CTA summary label
-  const ctaSummary = `${config.playerCount}人局 · ${LENGTH_SHORT_NAMES[config.lengthMode]}${roundSchedule.length}轮 · ${
-    config.enableAnniversaryCards
-      ? `25周年${deckSize}张`
-      : `经典${deckSize}张`
-  }`;
+  const ctaSummary = isEn
+    ? `${config.playerCount}P · ${LENGTH_SHORT_NAMES_EN[config.lengthMode]} ${roundSchedule.length}R · ${
+        config.enableAnniversaryCards
+          ? `25th ${deckSize} cards`
+          : `Classic ${deckSize}`
+      }`
+    : `${config.playerCount}人局 · ${LENGTH_SHORT_NAMES[config.lengthMode]}${roundSchedule.length}轮 · ${
+        config.enableAnniversaryCards
+          ? `25周年${deckSize}张`
+          : `经典${deckSize}张`
+      }`;
 
-  const activeSpecialHint = SPECIAL_CARD_META[hoveredSpecial];
+  const activeSpecialHint = getSpecialCardInfo(hoveredSpecial, lang);
 
   return (
-    <div className="baize-surface flex h-screen w-full flex-col overflow-hidden text-[#f4ecd8]">
+    <div className="baize-surface flex app-viewport w-full flex-col overflow-hidden text-[#f4ecd8]">
       {/* Top Salon Masthead */}
-      <header className="walnut-surface z-20 shrink-0 border-b border-[#c99c4a]/55 px-4 py-2.5 sm:px-6">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
-          {/* Emblem & Title */}
-          <div className="flex items-center gap-3">
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#e2be76]/80 bg-[#160f0a] p-0.5 shadow-[0_4px_12px_rgba(0,0,0,0.55)]">
-              <img
-                src="./assets/app-icon.png"
-                alt="WizardCard 徽章"
-                draggable={false}
-                className="h-full w-full rounded-[9px] object-cover"
-              />
+      <header className="walnut-surface z-20 shrink-0 border-b border-[#c99c4a]/55 px-3 py-2 sm:px-6 sm:py-2.5 safe-area-x">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          {/* Emblem & Title (+ compact Mobile Lang & Sound shortcut) */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="relative h-9 w-9 sm:h-11 sm:w-11 shrink-0 overflow-hidden rounded-xl border border-[#e2be76]/80 bg-[#160f0a] p-0.5 shadow-[0_4px_12px_rgba(0,0,0,0.55)]">
+                <img
+                  src="./assets/app-icon.png"
+                  alt={isEn ? 'WizardCard Emblem' : 'WizardCard 徽章'}
+                  draggable={false}
+                  className="h-full w-full rounded-[9px] object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-base font-bold tracking-wide text-[#f5dfab] sm:text-xl">
+                  {isEn ? 'WizardCard' : 'WizardCard · 巫师牌'}
+                </h1>
+                <p className="hidden sm:block text-[11px] text-[#cbb894] xl:text-xs">
+                  {isEn
+                    ? 'AMIGO Standard · BGA Variants · 25th Expansion · AI & Online'
+                    : '官方标准 · BGA 全变体 · 25周年扩展 · 单机 AI & 好友联机'}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-display text-lg font-bold tracking-wide text-[#f5dfab] sm:text-xl">
-                WizardCard · 巫师牌
-              </h1>
-              <p className="text-[11px] text-[#cbb894] sm:text-xs">
-                官方标准 · BGA 全变体 · 25周年纪念扩展 · 单机策略 AI &amp; 好友联机牌桌
-              </p>
+
+            {/* Mobile-only quick top-right Language + Mute buttons so header stays compact */}
+            <div className="flex items-center gap-1.5 sm:hidden shrink-0">
+              <button
+                type="button"
+                onClick={onToggleLanguage}
+                title={isEn ? 'Switch to Chinese (中文)' : 'Switch to English (英文)'}
+                aria-label={isEn ? 'Switch language to Chinese' : '切换为英文界面'}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-2.5 py-1.5 text-xs font-bold text-[#f5dfab] transition-colors hover:border-[#f5dfab]"
+              >
+                <Languages className="h-3.5 w-3.5 text-[#e2be76]" />
+                <span>{isEn ? '中文' : 'EN'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onToggleSound}
+                aria-label={
+                  profile.soundEnabled
+                    ? isEn ? 'Mute sound' : '关闭音效'
+                    : isEn ? 'Unmute sound' : '开启音效'
+                }
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#c99c4a]/45 bg-[#150e09] text-[#e2be76]"
+              >
+                {profile.soundEnabled ? (
+                  <Volume2 className="h-4 w-4" />
+                ) : (
+                  <VolumeX className="h-4 w-4 text-[#8b745d]" />
+                )}
+              </button>
             </div>
           </div>
 
-          {/* Right Utility Bar */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Right Utility Bar (clean compact wrap on mobile so every button is visible; 1-row on desktop) */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-1.5 xl:gap-2">
+            {/* Desktop Language Switcher Icon Button */}
+            <button
+              type="button"
+              onClick={onToggleLanguage}
+              title={isEn ? 'Switch to Chinese (中文)' : 'Switch to English (英文)'}
+              aria-label={isEn ? 'Switch language to Chinese' : '切换为英文界面'}
+              className="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-2.5 py-1.5 text-xs font-bold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
+            >
+              <Languages className="h-3.5 w-3.5 text-[#e2be76]" />
+              <span>{isEn ? '中文' : 'EN'}</span>
+            </button>
+
             {/* Page Theme Switcher: Azure Light Minimal vs Emerald Classic */}
             <div
               role="group"
-              aria-label="页面主题风格切换"
-              className="inline-flex items-center rounded-lg border border-[#c99c4a]/50 bg-[#18100a] p-0.5 text-[11px]"
+              aria-label={isEn ? 'Switch page theme' : '页面主题风格切换'}
+              className="inline-flex shrink-0 items-center rounded-lg border border-[#c99c4a]/50 bg-[#18100a] p-0.5 text-[11px]"
             >
               <button
                 type="button"
                 onClick={() => onChangeUiTheme('azure')}
-                title="浅蓝白色极简页面风格"
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-all ${
+                title={isEn ? 'Azure Minimalist Light Theme' : '浅蓝白色极简页面风格'}
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 sm:px-2.5 font-semibold transition-all ${
                   uiTheme === 'azure'
                     ? 'bg-[#3b2912] text-[#fff4d4] shadow-sm'
                     : 'text-[#cbb894] hover:text-[#f5dfab]'
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" />
-                <span>浅蓝极简</span>
+                <span>{isEn ? 'Azure' : '浅蓝极简'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onChangeUiTheme('emerald')}
-                title="保留原翡翠典藏桌面风格"
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-all ${
+                title={isEn ? 'Emerald Classic Tabletop Theme' : '保留原翡翠典藏桌面风格'}
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 sm:px-2.5 font-semibold transition-all ${
                   uiTheme === 'emerald'
                     ? 'bg-[#3b2912] text-[#fff4d4] shadow-sm'
                     : 'text-[#cbb894] hover:text-[#f5dfab]'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>翡翠典藏</span>
+                <span>{isEn ? 'Emerald' : '翡翠典藏'}</span>
               </button>
             </div>
 
             <button
               type="button"
               onClick={onOpenMultiplayer}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2be76]/75 bg-[#1b3a2e] px-3 py-1.5 text-xs font-bold text-[#fff4d4] transition-colors hover:border-[#fff1c2] hover:bg-[#244e3e]"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#e2be76]/75 bg-[#1b3a2e] px-2.5 py-1.5 sm:px-3 text-xs font-bold text-[#fff4d4] transition-colors hover:border-[#fff1c2] hover:bg-[#244e3e]"
             >
               <Users className="h-3.5 w-3.5 text-[#fde68a]" />
-              <span>{onlineRoomCode ? `联机房 ${onlineRoomCode}` : '好友联机'}</span>
+              <span>
+                {onlineRoomCode
+                  ? isEn
+                    ? `Room ${onlineRoomCode}`
+                    : `联机房 ${onlineRoomCode}`
+                  : isEn
+                    ? 'Online'
+                    : '好友联机'}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={onOpenCardGallery}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-3 py-1.5 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-2.5 py-1.5 sm:px-3 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
             >
               <Layers className="h-3.5 w-3.5 text-[#e2be76]" />
-              <span>卡牌图鉴</span>
+              <span>{isEn ? 'Gallery' : '卡牌图鉴'}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenRules}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-3 py-1.5 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-2.5 py-1.5 sm:px-3 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
             >
               <BookOpen className="h-3.5 w-3.5 text-[#e2be76]" />
-              <span>规则图鉴</span>
+              <span>{isEn ? 'Rules' : '规则图鉴'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setCareerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-3 py-1.5 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#c99c4a]/55 bg-[#251810] px-2.5 py-1.5 sm:px-3 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#352317]"
             >
               <Trophy className="h-3.5 w-3.5 text-[#e2be76]" />
-              <span>生涯与成就</span>
+              <span>{isEn ? 'Career' : '生涯与成就'}</span>
               <span className="rounded bg-[#442d13] px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#f5dfab]">
                 {profile.achievements.length}/{ACHIEVEMENTS.length}
               </span>
             </button>
 
-            {/* Sound & Volume */}
-            <div className="flex items-center gap-2 rounded-lg border border-[#c99c4a]/40 bg-[#150e09] px-2.5 py-1.5">
+            {/* Desktop Sound & Volume */}
+            <div className="hidden sm:flex shrink-0 items-center gap-2 rounded-lg border border-[#c99c4a]/40 bg-[#150e09] px-2.5 py-1.5">
               <button
                 type="button"
                 onClick={onToggleSound}
-                aria-label={profile.soundEnabled ? '关闭音效' : '开启音效'}
+                aria-label={
+                  profile.soundEnabled
+                    ? isEn ? 'Mute sound' : '关闭音效'
+                    : isEn ? 'Unmute sound' : '开启音效'
+                }
                 className="text-[#e2be76] transition-colors hover:text-[#fff3cf]"
               >
                 {profile.soundEnabled ? (
@@ -561,7 +677,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 step={0.05}
                 value={profile.soundEnabled ? profile.soundVolume : 0}
                 onChange={(e) => onChangeVolume(parseFloat(e.target.value))}
-                aria-label="主音量"
+                aria-label={isEn ? 'Master volume' : '主音量'}
                 className="h-1.5 w-16 cursor-pointer accent-[#d8ab54] sm:w-20"
               />
             </div>
@@ -582,19 +698,26 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-sm font-bold text-[#f5dfab] sm:text-base">
-                      检测到未完成的牌桌存档
+                      {isEn ? 'Unfinished Match Found' : '检测到未完成的牌桌存档'}
                     </h2>
                     <span className="rounded bg-[#113128] px-2 py-0.5 font-mono-num text-xs font-bold text-[#86efac]">
-                      第 {savedGame.roundIndex + 1}/{savedGame.roundSchedule.length} 轮 ·{' '}
-                      {savedGame.config.playerCount}人局 · 当前得分 {savedHumanScore}
+                      {isEn
+                        ? `Round ${savedGame.roundIndex + 1}/${savedGame.roundSchedule.length} · ${savedGame.config.playerCount}P · Score ${savedHumanScore}`
+                        : `第 ${savedGame.roundIndex + 1}/${savedGame.roundSchedule.length} 轮 · ${savedGame.config.playerCount}人局 · 当前得分 ${savedHumanScore}`}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-[#cbb894]">
-                    {LENGTH_SHORT_NAMES[savedGame.config.lengthMode]}模式
-                    {savedGame.config.enableAnniversaryCards
-                      ? ` · 25周年扩展 (${savedGame.config.enabledSpecialCards.length}张)`
-                      : ' · 经典60张牌堆'}
-                    {' · '}随时可无缝恢复牌局
+                    {isEn
+                      ? `${LENGTH_SHORT_NAMES_EN[savedGame.config.lengthMode]} Mode${
+                          savedGame.config.enableAnniversaryCards
+                            ? ` · 25th Anniversary (${savedGame.config.enabledSpecialCards.length} specials)`
+                            : ' · Classic 60-card deck'
+                        } · Resume anytime`
+                      : `${LENGTH_SHORT_NAMES[savedGame.config.lengthMode]}模式${
+                          savedGame.config.enableAnniversaryCards
+                            ? ` · 25周年扩展 (${savedGame.config.enabledSpecialCards.length}张)`
+                            : ' · 经典60张牌堆'
+                        } · 随时可无缝恢复牌局`}
                   </p>
                 </div>
               </div>
@@ -611,7 +734,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   }}
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>继续未完牌局</span>
+                  <span>{isEn ? 'Resume Match' : '继续未完牌局'}</span>
                 </button>
                 <button
                   type="button"
@@ -619,7 +742,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#fca5a5]/45 bg-[#461517] px-3.5 py-2 text-xs font-semibold text-[#fecaca] transition-colors hover:bg-[#5d1b1e] sm:text-sm"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>放弃存档</span>
+                  <span>{isEn ? 'Discard' : '放弃存档'}</span>
                 </button>
               </div>
             </section>
@@ -634,11 +757,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-[#e2be76]" />
                   <h2 className="font-display text-base font-bold text-[#f5dfab]">
-                    牌桌人数与 AI 策略对手
+                    {isEn ? 'Table Size & AI Opponents' : '牌桌人数与 AI 策略对手'}
                   </h2>
                 </div>
-                <span className="rounded-full border border-[#c99c4a]/45 bg-[#120b07] px-2.5 py-0.5 font-mono-num text-xs font-bold text-[#e2be76]">
-                  已入座 {normalizedSelected.length}/{neededOpponents}
+                <span className="shrink-0 whitespace-nowrap rounded-full border border-[#c99c4a]/45 bg-[#120b07] px-2.5 py-0.5 font-mono-num text-xs font-bold text-[#e2be76]">
+                  {isEn
+                    ? `Seated ${normalizedSelected.length}/${neededOpponents}`
+                    : `已入座 ${normalizedSelected.length}/${neededOpponents}`}
                 </span>
               </div>
 
@@ -655,7 +780,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     htmlFor="lobby-player-name"
                     className="block text-[11px] font-semibold text-[#cbb894]"
                   >
-                    你的法师称号（#1 席位）
+                    {isEn ? 'Your Wizard Name (Seat #1)' : '你的法师称号（#1 席位）'}
                   </label>
                   <input
                     id="lobby-player-name"
@@ -663,7 +788,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     maxLength={20}
                     value={profile.playerName}
                     onChange={(e) => onUpdatePlayerName(e.target.value)}
-                    placeholder="输入你的称呼..."
+                    placeholder={isEn ? 'Enter your display name...' : '输入你的称呼...'}
                     className="mt-1 w-full rounded-lg border border-[#c99c4a]/45 bg-[#1e150e] px-2.5 py-1.5 text-sm font-semibold text-[#faf3e2] placeholder:text-[#7c6a58] focus:border-[#f5dfab] focus:outline-none"
                   />
                 </div>
@@ -673,10 +798,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#d9c7a3]">
-                    对局人数与标准满局轮次
+                    {isEn ? 'Players & Standard Full Rounds' : '对局人数与标准满局轮次'}
                   </span>
                   <span className="font-mono-num text-[11px] text-[#a89677]">
-                    当前牌堆 {deckSize} 张
+                    {isEn ? `Deck: ${deckSize} cards` : `当前牌堆 ${deckSize} 张`}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -695,7 +820,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         }`}
                       >
                         <span className="font-display text-sm font-bold">
-                          {count}人 · {standardRounds}轮
+                          {isEn ? `${count}P · ${standardRounds}R` : `${count}人 · ${standardRounds}轮`}
                         </span>
                       </button>
                     );
@@ -706,7 +831,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               {/* Quick Table Presets */}
               <div>
                 <div className="mb-1.5 text-xs font-semibold text-[#d9c7a3]">
-                  一键快捷牌桌阵容
+                  {isEn ? 'Quick Table Presets' : '一键快捷牌桌阵容'}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                   {TABLE_PRESETS.map((preset) => (
@@ -714,10 +839,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       key={preset.id}
                       type="button"
                       onClick={() => handleApplyPreset(preset.priority)}
-                      title={preset.desc}
+                      title={isEn ? preset.descEn : preset.descZh}
                       className="rounded-lg border border-[#c99c4a]/40 bg-[#170f0a] px-2 py-1.5 text-xs font-semibold text-[#e6d5b3] transition-colors hover:border-[#e2be76] hover:bg-[#2b1d12] hover:text-[#fff4d4]"
                     >
-                      {preset.label}
+                      {isEn ? preset.labelEn : preset.labelZh}
                     </button>
                   ))}
                 </div>
@@ -727,18 +852,30 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               {!isRosterReady && (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-[#eab308]/55 bg-[#3b290c]/85 px-3 py-2 text-xs text-[#fef08a]">
                   <span>
-                    还需选择{' '}
-                    <strong className="font-mono-num">
-                      {neededOpponents - normalizedSelected.length}
-                    </strong>{' '}
-                    位 AI 对手方可开局
+                    {isEn ? (
+                      <>
+                        Select{' '}
+                        <strong className="font-mono-num">
+                          {neededOpponents - normalizedSelected.length}
+                        </strong>{' '}
+                        more AI opponent(s) to start
+                      </>
+                    ) : (
+                      <>
+                        还需选择{' '}
+                        <strong className="font-mono-num">
+                          {neededOpponents - normalizedSelected.length}
+                        </strong>{' '}
+                        位 AI 对手方可开局
+                      </>
+                    )}
                   </span>
                   <button
                     type="button"
                     onClick={handleAutoFillRoster}
                     className="rounded-md bg-[#e2be76] px-2 py-1 font-bold text-[#1c1208] hover:brightness-105"
                   >
-                    自动补齐
+                    {isEn ? 'Auto-fill' : '自动补齐'}
                   </button>
                 </div>
               )}
@@ -749,6 +886,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   const seatIdx = normalizedSelected.indexOf(persona.id);
                   const isSelected = seatIdx >= 0;
                   const seatOrder = seatIdx + 2; // Seat #1 is human
+                  const loc = getPersonaLocalized(persona, lang);
 
                   return (
                     <button
@@ -771,7 +909,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       <div className="flex items-center gap-2.5 pr-10">
                         <CharacterAvatar
                           avatarKey={persona.id}
-                          name={persona.nameZh}
+                          name={loc.name}
                           accentColor={persona.accentColor}
                           size="md"
                           isActive={isSelected}
@@ -779,26 +917,26 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-display text-sm font-bold text-[#faf3e2]">
-                              {persona.nameZh}
+                              {loc.name}
                             </span>
                             <span
                               className={`rounded border px-1.5 py-0.5 text-[10px] font-bold leading-none ${DIFFICULTY_STYLES[persona.difficulty]}`}
                             >
-                              {persona.difficultyLabelZh}
+                              {loc.difficultyLabel}
                             </span>
                           </div>
                           <div className="mt-0.5 truncate text-[11px] text-[#cbb894]">
-                            {persona.titleZh}
+                            {loc.title}
                           </div>
                         </div>
                       </div>
 
                       <p className="line-clamp-2 text-[11px] leading-relaxed text-[#d7ccb8]">
-                        {persona.summaryZh}
+                        {loc.summary}
                       </p>
 
                       <div className="flex flex-wrap gap-1">
-                        {persona.strategyTagsZh.slice(0, 3).map((tag) => (
+                        {loc.strategyTags.slice(0, 3).map((tag) => (
                           <span
                             key={tag}
                             className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
@@ -823,11 +961,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div className="flex items-center gap-2">
                   <Sliders className="h-4 w-4 text-[#e2be76]" />
                   <h2 className="font-display text-base font-bold text-[#f5dfab]">
-                    BGA 对局规则与变体配置
+                    {isEn ? 'BGA Rules & Variants' : 'BGA 对局规则与变体配置'}
                   </h2>
                 </div>
                 <span className="font-mono-num text-xs text-[#cbb894]">
-                  共 {roundSchedule.length} 轮 · 上限 {maxCardsPerPlayer} 张/人
+                  {isEn
+                    ? `${roundSchedule.length} rounds · Max ${maxCardsPerPlayer}/player`
+                    : `共 ${roundSchedule.length} 轮 · 上限 ${maxCardsPerPlayer} 张/人`}
                 </span>
               </div>
 
@@ -835,10 +975,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <div className="space-y-2.5 rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/80 p-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#f5dfab]">
-                    牌局长度与发牌节奏
+                    {isEn ? 'Match Length & Deal Schedule' : '牌局长度与发牌节奏'}
                   </span>
                   <span className="text-[11px] text-[#b9a682]">
-                    实时同步每轮发牌数
+                    {isEn ? 'Live cards-per-round preview' : '实时同步每轮发牌数'}
                   </span>
                 </div>
 
@@ -856,9 +996,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                             : 'border-[#c99c4a]/30 bg-[#1a110b] text-[#d6c5a3] hover:border-[#c99c4a]/65 hover:bg-[#261911]'
                         }`}
                       >
-                        <span className="text-xs font-bold">{opt.label}</span>
+                        <span className="text-xs font-bold">
+                          {isEn ? opt.labelEn : opt.labelZh}
+                        </span>
                         <span className="mt-0.5 text-[10px] opacity-80">
-                          {opt.sublabel}
+                          {isEn ? opt.sublabelEn : opt.sublabelZh}
                         </span>
                       </button>
                     );
@@ -871,7 +1013,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
                         <label className="flex items-center gap-1.5 text-[#d9c7a3]">
-                          <span>起始张数</span>
+                          <span>{isEn ? 'Start' : '起始张数'}</span>
                           <input
                             type="number"
                             min={1}
@@ -887,7 +1029,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                           />
                         </label>
                         <label className="flex items-center gap-1.5 text-[#d9c7a3]">
-                          <span>结束张数</span>
+                          <span>{isEn ? 'End' : '结束张数'}</span>
                           <input
                             type="number"
                             min={customStart}
@@ -904,7 +1046,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         </label>
                       </div>
                       <span className="text-[11px] text-[#9eb5ac]">
-                        也可直接点选下方张数增删轮次
+                        {isEn ? 'Tap numbers below to toggle rounds' : '也可直接点选下方张数增删轮次'}
                       </span>
                     </div>
 
@@ -936,7 +1078,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 {/* Live Round Schedule Preview Pills */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span className="text-[11px] font-semibold text-[#cbb894]">
-                    每轮张数预览：
+                    {isEn ? 'Round Schedule:' : '每轮张数预览：'}
                   </span>
                   {roundSchedule.map((cards, idx) => (
                     <span
@@ -957,7 +1099,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 {/* Bidding Visibility */}
                 <div className="space-y-2 rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/80 p-3.5">
                   <div className="text-xs font-bold text-[#f5dfab]">
-                    叫分可见性
+                    {isEn ? 'Bidding Visibility' : '叫分可见性'}
                   </div>
                   <div className="flex flex-col gap-1.5">
                     {BIDDING_VISIBILITY_OPTIONS.map((opt) => {
@@ -975,9 +1117,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                               : 'border-[#c99c4a]/25 bg-[#19110c] text-[#d6c5a3] hover:border-[#c99c4a]/60'
                           }`}
                         >
-                          <span className="text-xs font-bold">{opt.label}</span>
+                          <span className="text-xs font-bold">
+                            {isEn ? opt.labelEn : opt.labelZh}
+                          </span>
                           <span className="mt-0.5 text-[10px] opacity-80">
-                            {opt.desc}
+                            {isEn ? opt.descEn : opt.descZh}
                           </span>
                         </button>
                       );
@@ -989,11 +1133,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div className="space-y-2 rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/80 p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#f5dfab]">
-                      总叫分限制
+                      {isEn ? 'Total Bid Restriction' : '总叫分限制'}
                     </span>
                     {config.biddingVisibility !== 'open' && (
                       <span className="text-[10px] text-[#eab308]">
-                        仅公开叫分生效
+                        {isEn ? 'Open bidding only' : '仅公开叫分生效'}
                       </span>
                     )}
                   </div>
@@ -1016,9 +1160,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                               : 'border-[#c99c4a]/25 bg-[#19110c] text-[#d6c5a3] hover:border-[#c99c4a]/60'
                           }`}
                         >
-                          <span className="text-xs font-bold">{opt.label}</span>
+                          <span className="text-xs font-bold">
+                            {isEn ? opt.labelEn : opt.labelZh}
+                          </span>
                           <span className="mt-0.5 text-[10px] opacity-80">
-                            {opt.desc}
+                            {isEn ? opt.descEn : opt.descZh}
                           </span>
                         </button>
                       );
@@ -1030,23 +1176,29 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               {/* 3. Advanced Rule Toggles */}
               <div className="space-y-2 rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/80 p-3.5">
                 <div className="text-xs font-bold text-[#f5dfab]">
-                  进阶规则开关
+                  {isEn ? 'Advanced Rule Options' : '进阶规则开关'}
                 </div>
                 <div className="grid grid-cols-1 gap-2">
                   {[
                     {
                       key: 'foresightRound1' as const,
-                      label: 'BGA 预见变体（第1轮盲牌，看对手明牌叫分）',
+                      label: isEn
+                        ? "BGA Foresight Round 1 (see opponents' card, bid blind on your own)"
+                        : 'BGA 预见变体（第1轮盲牌，看对手明牌叫分）',
                       checked: config.foresightRound1,
                     },
                     {
                       key: 'dealerWizardAllowNoTrump' as const,
-                      label: '翻出巫师允许选无王牌',
+                      label: isEn
+                        ? 'Allow No Trump when a Wizard is turned up'
+                        : '翻出巫师允许选无王牌',
                       checked: config.dealerWizardAllowNoTrump,
                     },
                     {
                       key: 'jesterThenWizardSetsSuit' as const,
-                      label: '小丑首出接巫师后延续定花色（BGA/AMIGO标准）',
+                      label: isEn
+                        ? 'Jester → Wizard still allows 3rd card to set led suit (AMIGO/BGA standard)'
+                        : '小丑首出接巫师后延续定花色（BGA/AMIGO标准）',
                       checked: config.jesterThenWizardSetsSuit,
                     },
                   ].map((item) => (
@@ -1090,12 +1242,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   <div className="flex items-center gap-2">
                     <Wand2 className="h-4 w-4 text-[#e2be76]" />
                     <span className="text-xs font-bold text-[#f5dfab]">
-                      25 周年纪念特殊牌扩展
+                      {isEn ? '25th Anniversary Special Cards' : '25 周年纪念特殊牌扩展'}
                     </span>
                     <span className="rounded bg-[#2b1f12] px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#e2be76]">
                       {config.enableAnniversaryCards
-                        ? `已启用 +${config.enabledSpecialCards.length} 张`
-                        : '经典 60 张'}
+                        ? isEn
+                          ? `Enabled +${config.enabledSpecialCards.length}`
+                          : `已启用 +${config.enabledSpecialCards.length} 张`
+                        : isEn
+                          ? 'Classic 60'
+                          : '经典 60 张'}
                     </span>
                   </div>
 
@@ -1111,7 +1267,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         }
                         className="text-[11px] font-semibold text-[#cbb894] underline decoration-[#c99c4a]/50 hover:text-[#f5dfab]"
                       >
-                        全选7张
+                        {isEn ? 'Select all 7' : '全选7张'}
                       </button>
                     )}
                     <button
@@ -1148,7 +1304,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 {/* 7 Clickable Special Card Chips */}
                 <div className="flex flex-wrap gap-2">
                   {ALL_SPECIAL_CARDS.map((kind) => {
-                    const meta = SPECIAL_CARD_META[kind];
+                    const meta = getSpecialCardInfo(kind, lang);
                     const active =
                       config.enableAnniversaryCards &&
                       config.enabledSpecialCards.includes(kind);
@@ -1159,7 +1315,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         onClick={() => handleToggleSpecialCard(kind)}
                         onMouseEnter={() => setHoveredSpecial(kind)}
                         onFocus={() => setHoveredSpecial(kind)}
-                        title={meta.shortRuleZh}
+                        title={meta.shortRule}
                         className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all ${
                           active
                             ? 'border-[#f5dfab] bg-[#17392e] text-[#fff4d4] shadow-sm'
@@ -1167,7 +1323,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         }`}
                       >
                         <SpecialCrest kind={kind} size={15} />
-                        <span>{meta.nameZh}</span>
+                        <span>{meta.name}</span>
                         <span className="rounded bg-black/30 px-1 py-0.5 font-mono-num text-[10px] text-[#e2be76]">
                           {meta.badge}
                         </span>
@@ -1185,9 +1341,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   />
                   <div className="text-[#dce7e2]">
                     <span className="font-bold text-[#f5dfab]">
-                      {activeSpecialHint.nameZh}（{activeSpecialHint.nameEn}）：
+                      {activeSpecialHint.name}
+                      {isEn ? ': ' : `（${activeSpecialHint.altName}）：`}
                     </span>
-                    <span>{activeSpecialHint.shortRuleZh}</span>
+                    <span>{activeSpecialHint.shortRule}</span>
                   </div>
                 </div>
               </div>
@@ -1198,14 +1355,26 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div>
                   <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#cbb894]">
                     <LayoutGrid className="h-3.5 w-3.5 text-[#e2be76]" />
-                    <span>牌面风格</span>
+                    <span>{isEn ? 'Card Style' : '牌面风格'}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1">
                     {(
                       [
-                        { id: 'original', label: '原版', title: 'AMIGO 1996 原版 60 张实绘牌面' },
-                        { id: 'illustrated', label: '典藏', title: '奇幻绘本重绘牌面' },
-                        { id: 'bgaClassic', label: '极清', title: 'BGA 高对比竞技牌面' },
+                        {
+                          id: 'original',
+                          label: isEn ? 'Original' : '原版',
+                          title: isEn ? 'AMIGO 1996 original 60 illustrated cards' : 'AMIGO 1996 原版 60 张实绘牌面',
+                        },
+                        {
+                          id: 'illustrated',
+                          label: isEn ? 'Grimoire' : '典藏',
+                          title: isEn ? 'Fantasy Grimoire redraw' : '奇幻绘本重绘牌面',
+                        },
+                        {
+                          id: 'bgaClassic',
+                          label: isEn ? 'BGA Pro' : '极清',
+                          title: isEn ? 'High-contrast BGA competitive style' : 'BGA 高对比竞技牌面',
+                        },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -1231,14 +1400,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div>
                   <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#cbb894]">
                     <Clock className="h-3.5 w-3.5 text-[#e2be76]" />
-                    <span>AI 节奏</span>
+                    <span>{isEn ? 'AI Pace' : 'AI 节奏'}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1">
                     {(
                       [
-                        { id: 'fast', label: '极速' },
-                        { id: 'normal', label: '标准' },
-                        { id: 'thoughtful', label: '思考感' },
+                        { id: 'fast', label: isEn ? 'Fast' : '极速' },
+                        { id: 'normal', label: isEn ? 'Normal' : '标准' },
+                        { id: 'thoughtful', label: isEn ? 'Calm' : '思考感' },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -1263,13 +1432,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div>
                   <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#cbb894]">
                     <Brain className="h-3.5 w-3.5 text-[#e2be76]" />
-                    <span>AI 思路透视</span>
+                    <span>{isEn ? 'AI Insights' : 'AI 思路透视'}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-1">
                     {(
                       [
-                        { val: true, label: '开启' },
-                        { val: false, label: '关闭' },
+                        { val: true, label: isEn ? 'On' : '开启' },
+                        { val: false, label: isEn ? 'Off' : '关闭' },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -1295,26 +1464,40 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </div>
       </main>
 
-      {/* Sticky Burnished-Gold Launch Footer Bar (Always visible without scrolling) */}
-      <footer className="walnut-surface z-20 shrink-0 border-t border-[#c99c4a]/50 px-4 py-2.5 shadow-[0_-6px_24px_rgba(0,0,0,0.45)] sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-md border border-[#c99c4a]/40 bg-[#122a23] px-2.5 py-1 font-display text-xs font-bold text-[#f5dfab]">
+      {/* Sticky Launch Footer Bar: Side-by-side 2-column CTA on mobile, spacious bar on sm+ */}
+      <footer className="walnut-surface z-20 shrink-0 border-t border-[#c99c4a]/50 px-3 py-2 safe-area-bottom shadow-[0_-6px_24px_rgba(0,0,0,0.45)] sm:px-6 sm:py-2.5">
+        <div className="mx-auto flex w-full max-w-[1380px] flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-2.5 min-w-0">
+            <span className="truncate rounded-md border border-[#c99c4a]/40 bg-[#122a23] px-2 py-0.5 font-display text-[11px] font-bold text-[#f5dfab] sm:px-2.5 sm:py-1 sm:text-xs">
               {ctaSummary}
             </span>
-            <span className="hidden text-xs text-[#cbb894] md:inline">
-              对阵：{normalizedSelected.map((id) => personas.find((p) => p.id === id)?.nameZh ?? id).join(' · ')}
+            <span className="hidden truncate text-xs text-[#cbb894] md:inline">
+              {isEn ? 'Opponents: ' : '对阵：'}
+              {normalizedSelected
+                .map((id) => {
+                  const p = personas.find((x) => x.id === id);
+                  return p ? getPersonaLocalized(p, lang).name : id;
+                })
+                .join(' · ')}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:gap-2.5">
             <button
               type="button"
               onClick={onOpenMultiplayer}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#c99c4a]/65 bg-[#172e26] px-4 py-2.5 text-sm font-bold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#204236]"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#c99c4a]/65 bg-[#172e26] px-2.5 py-2.5 text-xs font-bold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#204236] sm:px-4 sm:text-sm"
             >
-              <Users className="h-4 w-4 text-[#fde68a]" />
-              <span>{onlineRoomCode ? `回到房间 ${onlineRoomCode}` : '邀请好友联机'}</span>
+              <Users className="h-4 w-4 shrink-0 text-[#fde68a]" />
+              <span className="truncate">
+                {onlineRoomCode
+                  ? isEn
+                    ? `Room ${onlineRoomCode}`
+                    : `回到房间 ${onlineRoomCode}`
+                  : isEn
+                    ? 'Play Online'
+                    : '邀请好友联机'}
+              </span>
             </button>
 
             <button
@@ -1322,7 +1505,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               data-primary-cta="true"
               disabled={!isRosterReady}
               onClick={onStartGame}
-              className={`inline-flex items-center gap-2 rounded-xl border px-7 py-2.5 font-display text-base font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-all ${
+              className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-2.5 font-display text-xs font-bold tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-all sm:gap-2 sm:px-7 sm:text-base ${
                 isRosterReady
                   ? 'border-[#fff1c2] text-[#1a1109] hover:brightness-105 active:scale-[0.98]'
                   : 'cursor-not-allowed border-[#5e4d3e] bg-[#2a1f17] text-[#857463] opacity-65'
@@ -1336,8 +1519,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   : undefined
               }
             >
-              <Play className="h-4 w-4 fill-current" />
-              <span>单机发牌开局</span>
+              <Play className="h-4 w-4 shrink-0 fill-current" />
+              <span className="truncate">
+                {isEn ? 'Start Solo' : '单机发牌开局'}
+              </span>
             </button>
           </div>
         </div>
@@ -1349,7 +1534,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
-          aria-label="生涯战绩与成就殿堂"
+          aria-label={isEn ? 'Career Stats & Achievements' : '生涯战绩与成就殿堂'}
           onClick={() => setCareerOpen(false)}
         >
           <div
@@ -1367,10 +1552,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 />
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#f5dfab]">
-                    {profile.playerName} · 生涯战绩与成就殿堂
+                    {localizeSeatName(profile.playerName, lang)} ·{' '}
+                    {isEn ? 'Career & Achievements' : '生涯战绩与成就殿堂'}
                   </h2>
                   <p className="text-xs text-[#cbb894]">
-                    已解锁 {profile.achievements.length} / {ACHIEVEMENTS.length} 项荣誉徽章
+                    {isEn
+                      ? `Unlocked ${profile.achievements.length} / ${ACHIEVEMENTS.length} Badges`
+                      : `已解锁 ${profile.achievements.length} / ${ACHIEVEMENTS.length} 项荣誉徽章`}
                   </p>
                 </div>
               </div>
@@ -1378,7 +1566,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setCareerOpen(false)}
-                aria-label="关闭生涯窗口"
+                aria-label={isEn ? 'Close career modal' : '关闭生涯窗口'}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#c99c4a]/45 bg-[#1b120c] text-[#e2be76] hover:bg-[#2d1e14]"
               >
                 <X className="h-4 w-4" />
@@ -1388,20 +1576,33 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             {/* KPI Summary Row */}
             <div className="grid grid-cols-2 gap-2.5 border-b border-[#c99c4a]/30 bg-[#120b07]/90 px-5 py-3.5 sm:grid-cols-3 lg:grid-cols-6">
               {[
-                { label: '累计对局', value: `${profile.gamesPlayed} 场` },
                 {
-                  label: '胜场 / 胜率',
-                  value: `${profile.gamesWon} 胜 (${winRate}%)`,
+                  label: isEn ? 'Matches' : '累计对局',
+                  value: isEn ? `${profile.gamesPlayed}` : `${profile.gamesPlayed} 场`,
                 },
-                { label: '历史最高分', value: `${profile.highestScore}` },
                 {
-                  label: '叫牌精准率',
+                  label: isEn ? 'Wins / Rate' : '胜场 / 胜率',
+                  value: isEn
+                    ? `${profile.gamesWon} (${winRate}%)`
+                    : `${profile.gamesWon} 胜 (${winRate}%)`,
+                },
+                {
+                  label: isEn ? 'Best Score' : '历史最高分',
+                  value: `${profile.highestScore}`,
+                },
+                {
+                  label: isEn ? 'Bid Accuracy' : '叫牌精准率',
                   value:
                     profile.totalRoundsPlayed > 0 ? `${exactAccuracy}%` : '—',
                 },
-                { label: '最长连准', value: `${profile.longestExactStreak} 轮` },
                 {
-                  label: '0墩命中 / 全准局',
+                  label: isEn ? 'Best Streak' : '最长连准',
+                  value: isEn
+                    ? `${profile.longestExactStreak}R`
+                    : `${profile.longestExactStreak} 轮`,
+                },
+                {
+                  label: isEn ? '0-Bids / Perfect' : '0墩命中 / 全准局',
                   value: `${profile.bestZeroBidRounds} / ${profile.perfectGames}`,
                 },
               ].map((stat) => (
@@ -1430,7 +1631,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               >
                 <Trophy className="h-3.5 w-3.5" />
                 <span>
-                  成就徽章 ({profile.achievements.length}/{ACHIEVEMENTS.length})
+                  {isEn
+                    ? `Achievements (${profile.achievements.length}/${ACHIEVEMENTS.length})`
+                    : `成就徽章 (${profile.achievements.length}/${ACHIEVEMENTS.length})`}
                 </span>
               </button>
               <button
@@ -1443,7 +1646,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 }`}
               >
                 <History className="h-3.5 w-3.5" />
-                <span>近期对局 ({profile.recentMatches.length})</span>
+                <span>
+                  {isEn
+                    ? `Match History (${profile.recentMatches.length})`
+                    : `近期对局 (${profile.recentMatches.length})`}
+                </span>
               </button>
             </div>
 
@@ -1453,6 +1660,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {ACHIEVEMENTS.map((ach) => {
                     const unlocked = unlockedSet.has(ach.id);
+                    const locAch = getAchievementLocalized(ach, lang);
                     return (
                       <div
                         key={ach.id}
@@ -1482,16 +1690,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                                 unlocked ? 'text-[#fff3cf]' : 'text-[#a89882]'
                               }`}
                             >
-                              {ach.titleZh}
+                              {locAch.title}
                             </span>
                             {unlocked && (
                               <span className="rounded bg-[#14532d] px-1.5 py-0.5 text-[10px] font-bold text-[#dcfce7]">
-                                已达成
+                                {isEn ? 'Unlocked' : '已达成'}
                               </span>
                             )}
                           </div>
                           <p className="mt-1 text-xs leading-relaxed text-[#cbb894]">
-                            {ach.descZh}
+                            {locAch.desc}
                           </p>
                         </div>
                       </div>
@@ -1501,9 +1709,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               ) : profile.recentMatches.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#c99c4a]/35 py-12 text-center text-[#cbb894]">
                   <History className="mb-2 h-7 w-7 opacity-65" />
-                  <p className="text-sm font-semibold">尚无完赛记录</p>
+                  <p className="text-sm font-semibold">
+                    {isEn ? 'No completed matches yet' : '尚无完赛记录'}
+                  </p>
                   <p className="mt-1 text-xs opacity-75">
-                    完成你的第一场完整巫师牌对局后，战绩将自动载入此处。
+                    {isEn
+                      ? 'Finish your first full match of WizardCard to see stats logged here.'
+                      : '完成你的第一场完整巫师牌对局后，战绩将自动载入此处。'}
                   </p>
                 </div>
               ) : (
@@ -1511,12 +1723,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#c99c4a]/30 bg-[#1c130d] text-[#cbb894]">
-                        <th className="px-3 py-2.5 font-semibold">时间</th>
-                        <th className="px-3 py-2.5 font-semibold">模式</th>
-                        <th className="px-3 py-2.5 text-center font-semibold">排名</th>
-                        <th className="px-3 py-2.5 text-right font-semibold">你的得分</th>
-                        <th className="px-3 py-2.5 text-right font-semibold">精准率</th>
-                        <th className="px-3 py-2.5 font-semibold">本局冠军</th>
+                        <th className="px-3 py-2.5 font-semibold">{isEn ? 'Date' : '时间'}</th>
+                        <th className="px-3 py-2.5 font-semibold">{isEn ? 'Mode' : '模式'}</th>
+                        <th className="px-3 py-2.5 text-center font-semibold">{isEn ? 'Rank' : '排名'}</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">{isEn ? 'Your Score' : '你的得分'}</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">{isEn ? 'Accuracy' : '精准率'}</th>
+                        <th className="px-3 py-2.5 font-semibold">{isEn ? 'Champion' : '本局冠军'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1529,11 +1741,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                             {formatDateShort(match.playedAt)}
                           </td>
                           <td className="px-3 py-2 text-[#f4ecd8]">
-                            {match.playerCount}人 ·{' '}
-                            {LENGTH_SHORT_NAMES[match.lengthMode]} ({match.roundsPlayed}轮)
+                            {isEn
+                              ? `${match.playerCount}P · ${LENGTH_SHORT_NAMES_EN[match.lengthMode]} (${match.roundsPlayed}R)`
+                              : `${match.playerCount}人 · ${LENGTH_SHORT_NAMES[match.lengthMode]} (${match.roundsPlayed}轮)`}
                             {match.enableAnniversaryCards && (
                               <span className="ml-1.5 rounded bg-[#362611] px-1.5 py-0.5 text-[10px] font-semibold text-[#f5dfab]">
-                                25周年
+                                {isEn ? '25th' : '25周年'}
                               </span>
                             )}
                           </td>
@@ -1545,7 +1758,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                                   : 'bg-[#2a1d14] text-[#d9c7a3]'
                               }`}
                             >
-                              第 {match.humanRank} 名
+                              {isEn ? `#${match.humanRank}` : `第 ${match.humanRank} 名`}
                             </span>
                           </td>
                           <td className="px-3 py-2 text-right font-mono-num font-bold text-[#f5dfab]">
@@ -1555,7 +1768,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                             {Math.round(match.exactBidRate * 100)}%
                           </td>
                           <td className="px-3 py-2 text-[#e6dfd1]">
-                            {match.winnerName}{' '}
+                            {localizeSeatName(match.winnerName, lang)}{' '}
                             <span className="font-mono-num text-[#cbb894]">
                               ({match.winnerScore})
                             </span>

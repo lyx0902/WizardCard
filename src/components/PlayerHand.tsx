@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { isForesightRoundActive } from '../engine/gameReducer';
 import type { Card, GameState, Player } from '../engine/types';
+import { useLanguage } from '../i18n';
 import { PlayingCard } from './PlayingCard';
 import { SpecialCrest } from './SuitCrest';
 
@@ -34,6 +35,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   onCardClick,
   onCardHover,
 }) => {
+  const { isEn } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(960);
   const [viewportH, setViewportH] = useState<number>(() =>
@@ -170,18 +172,28 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/75 bg-gradient-to-r from-[#4b1d5a]/95 via-[#5d2648]/95 to-[#6b3b0f]/95 px-3 py-0.5 text-[11px] sm:text-xs font-bold text-amber-100 shadow-[0_4px_16px_rgba(0,0,0,0.55)]">
             <SpecialCrest kind="juggler" size={14} />
             <ArrowLeftRight className="h-3.5 w-3.5 text-violet-200" />
-            <span>杂耍者生效：请{isTouchDevice ? '双击选定' : '选择'} 1 张手牌暗传给左手边玩家</span>
+            <span>
+              {isEn
+                ? `Juggler: ${isTouchDevice ? 'Double-tap' : 'Pick'} 1 card to pass left`
+                : `杂耍者生效：请${isTouchDevice ? '双击选定' : '选择'} 1 张手牌暗传给左手边玩家`}
+            </span>
           </div>
         ) : renderFaceDown ? (
           isHumanTurnToPlay ? (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#fde68a]/85 bg-[#47300d]/95 px-3 py-0.5 text-[11px] sm:text-xs font-bold text-[#fff4d4] shadow-[0_4px_16px_rgba(0,0,0,0.5)]">
               <Sparkles className="h-3.5 w-3.5 text-[#fde68a]" />
-              <span>预见模式 · 点击打出你的盲牌</span>
+              <span>
+                {isEn ? 'Foresight · Tap to play your blind card' : '预见模式 · 点击打出你的盲牌'}
+              </span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e2be76]/70 bg-[#251a0d]/92 px-3 py-0.5 text-[11px] sm:text-xs font-semibold text-[#f5dfab] shadow-md">
               <EyeOff className="h-3.5 w-3.5 text-[#e2be76]" />
-              <span>预见模式 · 首轮盲牌：请根据对手明牌预测墩数</span>
+              <span>
+                {isEn
+                  ? "Foresight R1: Bid based on opponents' visible cards"
+                  : '预见模式 · 首轮盲牌：请根据对手明牌预测墩数'}
+              </span>
             </div>
           )
         ) : activeIllegalBanner ? (
@@ -192,7 +204,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         ) : isTouchDevice && armedCardId && (isHumanTurnToPlay || isJugglerPassPending) ? (
           <div className="inline-flex items-center gap-1.5 rounded-full border border-[#f5dfab]/80 bg-[#1a483a]/95 px-3 py-0.5 text-[11px] font-bold text-[#fff4d4] shadow-md">
             <Sparkles className="h-3 w-3 text-[#fde68a]" />
-            <span>再点一次该牌（或向上滑动）确认打出</span>
+            <span>
+              {isEn
+                ? 'Tap again (or swipe up) to confirm play'
+                : '再点一次该牌（或向上滑动）确认打出'}
+            </span>
           </div>
         ) : null}
       </div>
@@ -209,7 +225,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       >
         {count === 0 ? (
           <div className={`flex items-center justify-center rounded-xl border border-dashed border-[#c99c4a]/40 bg-[#081d17]/70 px-6 text-xs font-medium text-[#d1c4a6] ${isPhoneLandscape ? 'h-[76px]' : 'h-[108px]'}`}>
-            本轮手牌已全部打出
+            {isEn ? 'All cards played this round' : '本轮手牌已全部打出'}
           </div>
         ) : (
           <div className="flex items-end justify-center pb-0.5">
@@ -228,7 +244,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                 !isJugglerPassPending && isHumanTurnToPlay && !isLegal;
 
               const disabledReason = isDisabled
-                ? illegalReasons[card.id] ?? '当前必须跟出领出花色'
+                ? illegalReasons[card.id] ??
+                  (isEn ? 'Must follow led suit' : '当前必须跟出领出花色')
                 : null;
 
               const isTrumpCard =

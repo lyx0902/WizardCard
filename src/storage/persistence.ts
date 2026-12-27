@@ -136,6 +136,7 @@ export function createDefaultProfile(): PlayerProfileStats {
     },
     selectedPersonas: ['viktor', 'camilla', 'elene'],
     uiTheme: 'azure',
+    language: 'zh',
     soundEnabled: true,
     soundVolume: 0.7,
   };
@@ -250,6 +251,10 @@ function normalizeProfile(raw: unknown): PlayerProfileStats {
       data.uiTheme === 'emerald' || data.uiTheme === 'azure'
         ? data.uiTheme
         : 'azure',
+    language:
+      data.language === 'en' || data.language === 'zh'
+        ? data.language
+        : 'zh',
     soundEnabled:
       typeof data.soundEnabled === 'boolean' ? data.soundEnabled : defaults.soundEnabled,
     soundVolume,

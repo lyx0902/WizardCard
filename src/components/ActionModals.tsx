@@ -10,15 +10,15 @@ import {
 } from 'lucide-react';
 import {
   SUITS,
-  SUIT_META,
   type Card,
   type CardPlayOptions,
   type CardStyle,
   type GameState,
   type Suit,
 } from '../engine/types';
-import { formatCardNameZh, sortHand } from '../engine/deck';
+import { sortHand } from '../engine/deck';
 import { canChooseNoTrump, isForesightRoundActive } from '../engine/gameReducer';
+import { formatCardName, getSuitName, useLanguage } from '../i18n';
 import { PlayingCard } from './PlayingCard';
 import { NoTrumpCrest, SpecialCrest, SuitCrest } from './SuitCrest';
 
@@ -63,6 +63,7 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
   localPlayerId,
   onChooseTrump,
 }) => {
+  const { lang, isEn } = useLanguage();
   const isWerewolf = state.phase === 'werewolf_trump';
   const allowNoTrump = canChooseNoTrump(state);
   const human =
@@ -100,7 +101,7 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="选择本轮王牌花色"
+      aria-label={isEn ? 'Choose Trump Suit' : '选择本轮王牌花色'}
     >
       <div className="walnut-surface brass-frame flex max-h-[90vh] w-full max-w-[740px] flex-col overflow-hidden rounded-2xl">
         {/* Header */}
@@ -115,20 +116,30 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
             </div>
             <div>
               <h2 className="font-display text-lg font-bold text-[#f5dfab]">
-                {isWerewolf ? '狼人换牌生效 · 指定本轮王牌' : '翻出巫师 · 请庄家指定王牌'}
+                {isWerewolf
+                  ? isEn ? 'Werewolf Swap · Choose Trump' : '狼人换牌生效 · 指定本轮王牌'
+                  : isEn ? 'Wizard Flipped · Dealer Chooses Trump' : '翻出巫师 · 请庄家指定王牌'}
               </h2>
               <p className="text-xs text-[#cbb894]">
                 {isWerewolf
-                  ? '你手中的狼人已与翻开的王牌互换，请任选一种王牌花色或宣布无王牌。'
+                  ? isEn
+                    ? 'Your Werewolf swapped with the turned-up card. Choose any trump suit or declare No Trump.'
+                    : '你手中的狼人已与翻开的王牌互换，请任选一种王牌花色或宣布无王牌。'
                   : allowNoTrump
-                    ? '你可以任选一种王牌花色，或根据当前规则选择无王牌。'
-                    : '依照官方规则，请从四种阵营花色中指定一种作为本轮王牌。'}
+                    ? isEn
+                      ? 'Choose any trump suit, or declare No Trump under the current table rules.'
+                      : '你可以任选一种王牌花色，或根据当前规则选择无王牌。'
+                    : isEn
+                      ? 'Under official rules, pick one of the four realm suits as trump for this round.'
+                      : '依照官方规则，请从四种阵营花色中指定一种作为本轮王牌。'}
               </p>
             </div>
           </div>
 
           <span className="rounded-lg border border-[#c99c4a]/45 bg-[#120b07] px-2.5 py-1 font-mono-num text-xs font-bold text-[#e2be76]">
-            第 {state.roundIndex + 1} 轮 · {state.roundSchedule[state.roundIndex]} 张
+            {isEn
+              ? `R${state.roundIndex + 1} · ${state.roundSchedule[state.roundIndex]} cards`
+              : `第 ${state.roundIndex + 1} 轮 · ${state.roundSchedule[state.roundIndex]} 张`}
           </span>
         </div>
 
@@ -145,13 +156,17 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
                 />
                 <div className="text-left">
                   <div className="text-xs font-semibold text-[#cbb894]">
-                    {isWerewolf ? '牌堆顶置入' : '牌堆翻开王牌'}
+                    {isWerewolf
+                      ? isEn ? 'Placed on Deck' : '牌堆顶置入'
+                      : isEn ? 'Turned-Up Trump' : '牌堆翻开王牌'}
                   </div>
                   <div className="mt-0.5 font-display text-base font-bold text-[#f5dfab]">
-                    {formatCardNameZh(state.trumpCard)}
+                    {formatCardName(state.trumpCard, lang)}
                   </div>
                   <div className="mt-1 text-xs text-[#a8c0b6]">
-                    {isWerewolf ? '已触发狼人定主权' : '由本轮庄家决定主花色'}
+                    {isWerewolf
+                      ? isEn ? 'Werewolf trump right triggered' : '已触发狼人定主权'
+                      : isEn ? 'Dealer selects trump suit' : '由本轮庄家决定主花色'}
                   </div>
                 </div>
               </div>
@@ -170,13 +185,13 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
                   <div className="text-left">
                     <div className="inline-flex items-center gap-1 rounded bg-[#f5dfab] px-1.5 py-0.5 text-[10px] font-bold text-[#1c1208]">
                       <Shuffle className="h-3 w-3" />
-                      <span>你从牌堆换得此牌</span>
+                      <span>{isEn ? 'Swapped into your hand' : '你从牌堆换得此牌'}</span>
                     </div>
                     <div className="mt-1 font-display text-base font-bold text-[#fff4d4]">
-                      {formatCardNameZh(state.werewolfSwappedCard)}
+                      {formatCardName(state.werewolfSwappedCard, lang)}
                     </div>
                     <div className="mt-0.5 text-xs text-[#d6e5de]">
-                      已加入你的当前手牌
+                      {isEn ? 'Added to your hand' : '已加入你的当前手牌'}
                     </div>
                   </div>
                 </div>
@@ -189,12 +204,16 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold text-[#e2be76]">
                 {blindSelf
-                  ? '你的手牌（预见变体首轮盲牌，不可查看自己手牌）'
-                  : `参考你的当前手牌（共 ${sortedHand.length} 张）`}
+                  ? isEn
+                    ? 'Your Hand (Foresight Round 1 — hidden from you)'
+                    : '你的手牌（预见变体首轮盲牌，不可查看自己手牌）'
+                  : isEn
+                    ? `Your Current Hand (${sortedHand.length} cards)`
+                    : `参考你的当前手牌（共 ${sortedHand.length} 张）`}
               </span>
               {!blindSelf && (
                 <span className="text-[11px] text-[#9eb5ac]">
-                  已按花色与点数整理
+                  {isEn ? 'Sorted by suit & rank' : '已按花色与点数整理'}
                 </span>
               )}
             </div>
@@ -215,7 +234,6 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
           {/* 4 Jewel-Colored Suit Buttons */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {SUITS.map((suit) => {
-              const meta = SUIT_META[suit];
               const style = SUIT_BUTTON_STYLES[suit];
               const stat = suitStats[suit];
               return (
@@ -233,15 +251,19 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
                     className="text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] transition-transform group-hover:scale-105"
                   />
                   <span className="font-display text-base font-bold tracking-wide">
-                    {meta.nameZh}
+                    {getSuitName(suit, lang)}
                   </span>
                   {!blindSelf && (
                     <span
                       className={`rounded-full px-2 py-0.5 font-mono-num text-[11px] font-semibold ${style.badge}`}
                     >
                       {stat.count > 0
-                        ? `手牌 ${stat.count} 张 · 最高 ${stat.maxRank}`
-                        : '手牌 0 张'}
+                        ? isEn
+                          ? `${stat.count} held · High ${stat.maxRank}`
+                          : `手牌 ${stat.count} 张 · 最高 ${stat.maxRank}`
+                        : isEn
+                          ? '0 held'
+                          : '手牌 0 张'}
                     </span>
                   )}
                 </button>
@@ -257,7 +279,11 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
               className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#c99c4a]/65 bg-[#1b2c27] px-4 py-3 text-sm font-bold text-[#f5dfab] shadow-md transition-colors hover:border-[#f5dfab] hover:bg-[#243b34]"
             >
               <NoTrumpCrest size={22} />
-              <span>宣布无王牌（No Trump · 仅以领出花色与巫师决胜）</span>
+              <span>
+                {isEn
+                  ? 'Declare No Trump (Led suit & Wizards decide tricks)'
+                  : '宣布无王牌（No Trump · 仅以领出花色与巫师决胜）'}
+              </span>
             </button>
           )}
         </div>
@@ -287,6 +313,7 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const { lang, isEn } = useLanguage();
   useEffect(() => {
     if (!card) return;
     const handleKey = (event: KeyboardEvent) => {
@@ -313,7 +340,7 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="声明特殊牌选项"
+      aria-label={isEn ? 'Declare Special Card Option' : '声明特殊牌选项'}
       onClick={onCancel}
     >
       <div
@@ -325,16 +352,19 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
           <div className="flex items-center gap-2.5">
             <SpecialCrest kind={special} size={22} />
             <h2 className="font-display text-lg font-bold text-[#f5dfab]">
-              {special === 'juggler' && '打出杂耍者 · 声明花色 (7.5 点)'}
-              {special === 'cloud' && '打出云朵 · 声明花色 (9.75 点)'}
-              {special === 'shapeshifter' && '打出变形怪 · 选择化形身份'}
+              {special === 'juggler' &&
+                (isEn ? 'Play Juggler · Declare Suit (7.5)' : '打出杂耍者 · 声明花色 (7.5 点)')}
+              {special === 'cloud' &&
+                (isEn ? 'Play Cloud · Declare Suit (9.75)' : '打出云朵 · 声明花色 (9.75 点)')}
+              {special === 'shapeshifter' &&
+                (isEn ? 'Play Shapeshifter · Choose Form' : '打出变形怪 · 选择化形身份')}
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onCancel}
-            aria-label="取消出牌"
+            aria-label={isEn ? 'Cancel play' : '取消出牌'}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#c99c4a]/40 bg-[#1a110b] text-[#e2be76] hover:bg-[#2c1d13]"
           >
             <X className="h-4 w-4" />
@@ -354,13 +384,17 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
               {special === 'juggler' && (
                 <>
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-[#eab308]/55 bg-[#4e3105]/80 px-2.5 py-0.5 font-mono-num text-xs font-bold text-[#fef08a]">
-                    数值 7.5 点 · 介于 7 与 8 之间
+                    {isEn ? 'Rank 7.5 · Between 7 and 8' : '数值 7.5 点 · 介于 7 与 8 之间'}
                   </div>
                   <p className="text-sm leading-relaxed text-[#e8dfd0]">
-                    请为杂耍者声明一种花色参与本墩比大小（可作为领出花色或王牌）。
+                    {isEn
+                      ? 'Declare a suit for the Juggler to compete as rank 7.5 (can match led suit or trump).'
+                      : '请为杂耍者声明一种花色参与本墩比大小（可作为领出花色或王牌）。'}
                   </p>
                   <p className="text-xs leading-relaxed text-[#b9cfc5]">
-                    墩后效果：本墩结束后，只要手中仍有余牌，全体玩家将同时选 1 张牌传给左手边玩家（即使本墩被炸弹取消也会触发）。
+                    {isEn
+                      ? 'After trick: If cards remain, all players pass 1 card face-down to the left (even if Bombed).'
+                      : '墩后效果：本墩结束后，只要手中仍有余牌，全体玩家将同时选 1 张牌传给左手边玩家（即使本墩被炸弹取消也会触发）。'}
                   </p>
                 </>
               )}
@@ -368,13 +402,17 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
               {special === 'cloud' && (
                 <>
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-[#60a5fa]/55 bg-[#172e59]/80 px-2.5 py-0.5 font-mono-num text-xs font-bold text-[#dbeafe]">
-                    数值 9.75 点 · 介于 9 与 10 之间
+                    {isEn ? 'Rank 9.75 · Between 9 and 10' : '数值 9.75 点 · 介于 9 与 10 之间'}
                   </div>
                   <p className="text-sm leading-relaxed text-[#e8dfd0]">
-                    请为云朵声明一种花色参与本墩比大小（若声明为王牌可压过 9 及以下王牌）。
+                    {isEn
+                      ? 'Declare a suit for the Cloud to compete as rank 9.75 (beats rank 9 and lower of that suit).'
+                      : '请为云朵声明一种花色参与本墩比大小（若声明为王牌可压过 9 及以下王牌）。'}
                   </p>
                   <p className="text-xs leading-relaxed text-[#b9cfc5]">
-                    墩后效果：赢得本墩的玩家必须立即将自己的预测墩数 +1 或 -1（若本墩被炸弹取消则不触发）。
+                    {isEn
+                      ? 'After trick: The trick winner must immediately adjust their bid by +1 or -1 (negated if Bombed).'
+                      : '墩后效果：赢得本墩的玩家必须立即将自己的预测墩数 +1 或 -1（若本墩被炸弹取消则不触发）。'}
                   </p>
                 </>
               )}
@@ -383,10 +421,12 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
                 <>
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-[#c084fc]/55 bg-[#39155d]/80 px-2.5 py-0.5 text-xs font-bold text-[#f3e8ff]">
                     <Sparkles className="h-3.5 w-3.5" />
-                    双面秘法 · 即时决定身份
+                    {isEn ? 'Dual Identity · Choose on Play' : '双面秘法 · 即时决定身份'}
                   </div>
                   <p className="text-sm leading-relaxed text-[#e8dfd0]">
-                    选择在打出瞬间将变形怪化形为普通巫师或普通小丑，并完全遵循对应领花与胜负判定规则。
+                    {isEn
+                      ? 'Declare whether the Shapeshifter enters the trick as a standard Wizard or a standard Jester.'
+                      : '选择在打出瞬间将变形怪化形为普通巫师或普通小丑，并完全遵循对应领花与胜负判定规则。'}
                   </p>
                 </>
               )}
@@ -396,7 +436,6 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
           {isSuitCard ? (
             <div className="grid grid-cols-2 gap-2.5">
               {SUITS.map((suit) => {
-                const meta = SUIT_META[suit];
                 const style = SUIT_BUTTON_STYLES[suit];
                 const isTrump = trumpSuit === suit;
                 const isLed = ledSuit === suit;
@@ -412,10 +451,12 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
                       <SuitCrest suit={suit} size={24} className="text-white" />
                       <div className="text-left">
                         <div className="font-display text-sm font-bold">
-                          {meta.nameZh}
+                          {getSuitName(suit, lang)}
                         </div>
                         <div className="font-mono-num text-[11px] text-white/85">
-                          {special === 'juggler' ? '7.5 点' : '9.75 点'}
+                          {special === 'juggler'
+                            ? isEn ? 'Rank 7.5' : '7.5 点'
+                            : isEn ? 'Rank 9.75' : '9.75 点'}
                         </div>
                       </div>
                     </div>
@@ -423,12 +464,12 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
                     <div className="flex flex-col items-end gap-1">
                       {isTrump && (
                         <span className="rounded bg-[#f5dfab] px-1.5 py-0.5 text-[10px] font-bold text-[#1c1208]">
-                          本轮王牌
+                          {isEn ? 'Trump' : '本轮王牌'}
                         </span>
                       )}
                       {isLed && !isTrump && (
                         <span className="rounded bg-black/40 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                          领出花色
+                          {isEn ? 'Led Suit' : '领出花色'}
                         </span>
                       )}
                     </div>
@@ -450,10 +491,12 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
               >
                 <SpecialCrest kind="wizard" size={32} className="text-[#f5dfab]" />
                 <div className="font-display text-base font-bold">
-                  化作巫师 · 强力赢墩
+                  {isEn ? 'Play as Wizard · Win Trick' : '化作巫师 · 强力赢墩'}
                 </div>
                 <p className="text-xs text-[#e2d7f8]">
-                  压制一切数字牌与王牌（仅次于先出巫师与巨龙）
+                  {isEn
+                    ? 'Beats all number & trump cards (only behind earlier Wizard or Dragon)'
+                    : '压制一切数字牌与王牌（仅次于先出巫师与巨龙）'}
                 </p>
               </button>
 
@@ -469,10 +512,12 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
               >
                 <SpecialCrest kind="jester" size={32} className="text-[#f5d59c]" />
                 <div className="font-display text-base font-bold">
-                  化作小丑 · 安全弃墩
+                  {isEn ? 'Play as Jester · Safe Dump' : '化作小丑 · 安全弃墩'}
                 </div>
                 <p className="text-xs text-[#f5d0eb]">
-                  不设定领出花色，安全放弃本墩避免爆墩
+                  {isEn
+                    ? 'Sets no led suit and safely avoids taking unwanted tricks'
+                    : '不设定领出花色，安全放弃本墩避免爆墩'}
                 </p>
               </button>
             </div>
@@ -484,7 +529,7 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
               onClick={onCancel}
               className="rounded-lg border border-[#c99c4a]/45 bg-[#1b120c] px-4 py-1.5 text-xs font-semibold text-[#d9c7a3] transition-colors hover:bg-[#2d1e14] hover:text-[#f5dfab]"
             >
-              取消并返回手牌
+              {isEn ? 'Cancel & Return to Hand' : '取消并返回手牌'}
             </button>
           </div>
         </div>
@@ -508,6 +553,7 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
   localPlayerId,
   onAdjustBid,
 }) => {
+  const { lang, isEn } = useLanguage();
   const pending = state.pendingCloudAdjust;
   if (state.phase !== 'cloud_adjust' || !pending) return null;
 
@@ -525,7 +571,7 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="云朵预测调整"
+      aria-label={isEn ? 'Cloud Bid Adjustment' : '云朵预测调整'}
     >
       <div className="walnut-surface brass-frame flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl">
         {/* Header */}
@@ -536,10 +582,12 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
             </div>
             <div>
               <h2 className="font-display text-lg font-bold text-[#f5dfab]">
-                云朵生效 · 必须调整你的预测墩数
+                {isEn ? 'Cloud Effect · Adjust Your Bid' : '云朵生效 · 必须调整你的预测墩数'}
               </h2>
               <p className="text-xs text-[#cbb894]">
-                你赢得了包含「云朵 9.75」的这一墩，须立即将本轮预测 +1 或 -1。
+                {isEn
+                  ? 'You won a trick containing Cloud (9.75) — adjust your round bid by +1 or -1.'
+                  : '你赢得了包含「云朵 9.75」的这一墩，须立即将本轮预测 +1 或 -1。'}
               </p>
             </div>
           </div>
@@ -551,35 +599,56 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
           {/* Status Metrics */}
           <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-[#c99c4a]/35 bg-[#0e261f]/90 p-3.5 text-center">
             <div>
-              <div className="text-xs text-[#a8c0b6]">当前预测</div>
+              <div className="text-xs text-[#a8c0b6]">
+                {isEn ? 'Current Bid' : '当前预测'}
+              </div>
               <div className="mt-0.5 font-num text-2xl font-bold text-[#f5dfab]">
-                {pending.currentBid} 墩
+                {isEn ? pending.currentBid : `${pending.currentBid} 墩`}
               </div>
             </div>
             <div className="border-x border-[#c99c4a]/25">
-              <div className="text-xs text-[#a8c0b6]">当前已赢</div>
+              <div className="text-xs text-[#a8c0b6]">
+                {isEn ? 'Tricks Won' : '当前已赢'}
+              </div>
               <div className="mt-0.5 font-num text-2xl font-bold text-[#86efac]">
-                {human.tricksWon} 墩
+                {isEn ? human.tricksWon : `${human.tricksWon} 墩`}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#a8c0b6]">本轮剩余</div>
+              <div className="text-xs text-[#a8c0b6]">
+                {isEn ? 'Remaining' : '本轮剩余'}
+              </div>
               <div className="mt-0.5 font-num text-2xl font-bold text-[#e2dfd4]">
-                {sortedHand.length} / {cardsDealt} 墩
+                {sortedHand.length} / {cardsDealt}{isEn ? '' : ' 墩'}
               </div>
             </div>
           </div>
 
           <p className="text-center text-sm font-medium text-[#e8dfd0]">
-            当前预测{' '}
-            <span className="font-mono-num font-bold text-[#f5dfab]">
-              {pending.currentBid}
-            </span>{' '}
-            墩 · 当前已赢{' '}
-            <span className="font-mono-num font-bold text-[#86efac]">
-              {human.tricksWon}
-            </span>{' '}
-            墩
+            {isEn ? (
+              <>
+                Current Bid{' '}
+                <span className="font-mono-num font-bold text-[#f5dfab]">
+                  {pending.currentBid}
+                </span>{' '}
+                · Won{' '}
+                <span className="font-mono-num font-bold text-[#86efac]">
+                  {human.tricksWon}
+                </span>
+              </>
+            ) : (
+              <>
+                当前预测{' '}
+                <span className="font-mono-num font-bold text-[#f5dfab]">
+                  {pending.currentBid}
+                </span>{' '}
+                墩 · 当前已赢{' '}
+                <span className="font-mono-num font-bold text-[#86efac]">
+                  {human.tricksWon}
+                </span>{' '}
+                墩
+              </>
+            )}
           </p>
 
           {/* Compact Remaining Hand Strip */}
@@ -587,18 +656,24 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
             <div className="rounded-xl border border-[#c99c4a]/30 bg-[#0b1f1a]/90 p-3">
               <div className="mb-2 flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#e2be76]">
-                  你的剩余手牌（共 {sortedHand.length} 张）
+                  {isEn
+                    ? `Remaining Hand (${sortedHand.length} cards)`
+                    : `你的剩余手牌（共 ${sortedHand.length} 张）`}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[#b9cfc5]">
                   {state.trumpSuit ? (
                     <>
                       <SuitCrest suit={state.trumpSuit} size={13} />
-                      <span>王牌：{SUIT_META[state.trumpSuit].nameZh}</span>
+                      <span>
+                        {isEn
+                          ? `Trump: ${getSuitName(state.trumpSuit, 'en')}`
+                          : `王牌：${getSuitName(state.trumpSuit, 'zh')}`}
+                      </span>
                     </>
                   ) : (
                     <>
                       <NoTrumpCrest size={13} />
-                      <span>无王牌</span>
+                      <span>{isEn ? 'No Trump' : '无王牌'}</span>
                     </>
                   )}
                 </span>
@@ -635,10 +710,16 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
             >
               <div className="flex items-center gap-1.5 text-lg font-bold">
                 <ArrowDown className="h-5 w-5" />
-                <span>-1 墩 (改为 {pending.currentBid - 1})</span>
+                <span>
+                  {isEn
+                    ? `-1 (Set to ${pending.currentBid - 1})`
+                    : `-1 墩 (改为 ${pending.currentBid - 1})`}
+                </span>
               </div>
               <span className="text-xs font-normal opacity-85">
-                {pending.canDecrease ? '下调预测目标' : '当前已为 0 墩，不可再减'}
+                {pending.canDecrease
+                  ? isEn ? 'Lower bid target' : '下调预测目标'
+                  : isEn ? 'Already at 0 — cannot go lower' : '当前已为 0 墩，不可再减'}
               </span>
             </button>
 
@@ -654,12 +735,18 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
             >
               <div className="flex items-center gap-1.5 text-lg font-bold">
                 <ArrowUp className="h-5 w-5" />
-                <span>+1 墩 (改为 {pending.currentBid + 1})</span>
+                <span>
+                  {isEn
+                    ? `+1 (Set to ${pending.currentBid + 1})`
+                    : `+1 墩 (改为 ${pending.currentBid + 1})`}
+                </span>
               </div>
               <span className="text-xs font-normal opacity-85">
                 {pending.canIncrease
-                  ? '上调预测目标'
-                  : `当前已达本轮上限 ${cardsDealt} 墩`}
+                  ? isEn ? 'Raise bid target' : '上调预测目标'
+                  : isEn
+                    ? `Already at round max (${cardsDealt})`
+                    : `当前已达本轮上限 ${cardsDealt} 墩`}
               </span>
             </button>
           </div>

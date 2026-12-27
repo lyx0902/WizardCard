@@ -340,6 +340,11 @@ body {
   display: none;
 }
 
+.app-viewport {
+  height: 100vh;
+  height: 100dvh;
+}
+
 @media (hover: none) and (pointer: coarse) {
   .card-playable-lift:hover {
     transform: none;

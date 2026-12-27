@@ -21,6 +21,7 @@ import {
 import { analyzeTableKnowledge } from './cardTracker';
 import { chooseBestTrumpSuit } from './handEvaluator';
 import { searchBestCardPlay } from './ismcts';
+import { getCurrentLanguage, getPersonaLocalized } from '../i18n';
 import { getPersona } from './personas';
 
 export * from './personas';
@@ -64,6 +65,10 @@ function pickRandomLine(lines: readonly string[], rng: () => number): string | u
   return lines[Math.floor(rng() * lines.length)];
 }
 
+function getLocalizedCatchphrases(persona: AiPersonaProfile) {
+  return getPersonaLocalized(persona, getCurrentLanguage()).catchphrases;
+}
+
 /**
  * Picks a contextual persona catchphrase for tabletop chat bubbles (used optionally by UI
  * after trick wins or round summaries).
@@ -74,7 +79,7 @@ export function pickPersonaCatchphrase(
   rng: () => number = Math.random,
 ): string | undefined {
   const persona = getPersona(personaId);
-  return pickRandomLine(persona.catchphrases[category], rng);
+  return pickRandomLine(getLocalizedCatchphrases(persona)[category], rng);
 }
 
 /**
@@ -125,14 +130,15 @@ export function decideAiAction(
       const cardsDealt = visibleState.roundSchedule[visibleState.roundIndex] ?? 0;
 
       let chatText: string | undefined;
+      const lines = getLocalizedCatchphrases(persona);
       if (bid === 0 && rng() < 0.3) {
-        chatText = pickRandomLine(persona.catchphrases.bidZero, rng);
+        chatText = pickRandomLine(lines.bidZero, rng);
       } else if (
         cardsDealt >= 2 &&
         bid >= Math.max(2, Math.ceil(cardsDealt * 0.45)) &&
         rng() < 0.34
       ) {
-        chatText = pickRandomLine(persona.catchphrases.bidHigh, rng);
+        chatText = pickRandomLine(lines.bidHigh, rng);
       }
 
       return {
@@ -176,7 +182,7 @@ export function decideAiAction(
             },
             chatText:
               soleCard.kind === 'wizard' && rng() < 0.35
-                ? pickRandomLine(persona.catchphrases.wizardPlayed, rng)
+                ? pickRandomLine(getLocalizedCatchphrases(persona).wizardPlayed, rng)
                 : undefined,
           };
         }
@@ -202,7 +208,7 @@ export function decideAiAction(
           thought: decision.thought,
           chatText:
             isEffectiveWizard(played) && rng() < 0.35
-              ? pickRandomLine(persona.catchphrases.wizardPlayed, rng)
+              ? pickRandomLine(getLocalizedCatchphrases(persona).wizardPlayed, rng)
               : undefined,
         };
       }
@@ -219,14 +225,15 @@ export function decideAiAction(
         : { playerId, card: move.card };
 
       let chatText: string | undefined;
+      const playLines = getLocalizedCatchphrases(persona);
       if (isEffectiveWizard(played) && rng() < 0.32) {
-        chatText = pickRandomLine(persona.catchphrases.wizardPlayed, rng);
+        chatText = pickRandomLine(playLines.wizardPlayed, rng);
       } else if (
         move.card.kind === 'special' &&
         (move.card.special === 'dragon' || move.card.special === 'fairy') &&
         rng() < 0.32
       ) {
-        chatText = pickRandomLine(persona.catchphrases.winTrick, rng);
+        chatText = pickRandomLine(playLines.winTrick, rng);
       }
 
       return {

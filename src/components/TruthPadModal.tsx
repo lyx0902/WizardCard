@@ -11,12 +11,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  SUIT_META,
   type GameState,
   type Player,
   type RoundSummary,
 } from '../engine/types';
 import { getSortedStandings } from '../engine/scoring';
+import { getPlayerDisplayName, getSuitName, useLanguage } from '../i18n';
 import { CharacterAvatar } from './CharacterAvatar';
 import { NoTrumpCrest, SuitCrest } from './SuitCrest';
 
@@ -97,6 +97,7 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
   theme = 'parchment',
   compact = false,
 }) => {
+  const { lang, isEn } = useLanguage();
   const isLocalPlayer = (player: Player) =>
     localPlayerId ? player.id === localPlayerId : player.isHuman;
   const [hoveredRoundIdx, setHoveredRoundIdx] = useState<number | null>(null);
@@ -141,9 +142,13 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
         }`}
       >
         <LineChart className="mb-2 h-7 w-7 opacity-70" />
-        <p className="text-sm font-semibold">完成第 1 轮后将绘制积分走势曲线</p>
+        <p className="text-sm font-semibold">
+          {isEn ? 'Score chart appears after Round 1' : '完成第 1 轮后将绘制积分走势曲线'}
+        </p>
         <p className="mt-1 text-xs opacity-75">
-          每轮结算后自动记录各位玩家累计得分与领先交替
+          {isEn
+            ? 'Tracks cumulative scores and lead changes automatically after each round'
+            : '每轮结算后自动记录各位玩家累计得分与领先交替'}
         </p>
       </div>
     );
@@ -203,8 +208,8 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
                   style={{ backgroundColor: player.accentColor }}
                 />
                 <span className="max-w-[92px] truncate font-semibold">
-                  {player.name}
-                  {isLocalPlayer(player) ? ' (你)' : ''}
+                  {getPlayerDisplayName(player, lang)}
+                  {isLocalPlayer(player) ? (isEn ? ' (You)' : ' (你)') : ''}
                 </span>
                 <span
                   className={`font-mono-num font-bold ${
@@ -229,8 +234,10 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
           }`}
         >
           {activeIdx === 0
-            ? '起点 (R0)'
-            : `第 ${roundHistory[activeIdx - 1]?.roundNumber ?? activeIdx} 轮快照`}
+            ? isEn ? 'Start (R0)' : '起点 (R0)'
+            : isEn
+              ? `Round ${roundHistory[activeIdx - 1]?.roundNumber ?? activeIdx} Snapshot`
+              : `第 ${roundHistory[activeIdx - 1]?.roundNumber ?? activeIdx} 轮快照`}
         </span>
       </div>
 
@@ -246,7 +253,7 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
           viewBox={`0 0 ${width} ${height}`}
           className="block h-auto w-full select-none"
           role="img"
-          aria-label="玩家积分走势折线图"
+          aria-label={isEn ? 'Score progression line chart' : '玩家积分走势折线图'}
           onMouseLeave={() => setHoveredRoundIdx(null)}
         >
           {/* Horizontal gridlines & Y labels */}
@@ -333,7 +340,7 @@ export const ScoreProgressionChart: React.FC<ScoreProgressionChartProps> = ({
             fontSize="10"
             className="font-mono-num"
           >
-            0 分线
+            {isEn ? '0 Line' : '0 分线'}
           </text>
 
           {/* Player lines (local player drawn last so it stays crisp on top) */}
@@ -413,6 +420,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
   onClose,
   onNextRound,
 }) => {
+  const { lang, isEn } = useLanguage();
   const [viewMode, setViewMode] = useState<'table' | 'chart' | 'split'>('table');
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
 
@@ -480,7 +488,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="真理之书计分板"
+      aria-label={isEn ? 'Pad of Truth Scoreboard' : '真理之书计分板'}
       onClick={() => {
         if (!isRoundEndGate) onClose();
       }}
@@ -497,17 +505,32 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
             </div>
             <div>
               <h2 className="font-display text-lg font-bold tracking-wide text-[#f5dfab] sm:text-xl">
-                真理之书 · 计分总录
+                {isEn ? 'Pad of Truth · Scoreboard' : '真理之书 · 计分总录'}
               </h2>
               <p className="text-xs text-[#cbb894]">
-                已完成第{' '}
-                <span className="font-mono-num font-bold text-[#f5dfab]">
-                  {completedRounds}
-                </span>{' '}
-                / {totalRounds} 轮 · {state.players.length} 人对局
-                {sortedStandings[0] && completedRounds > 0
-                  ? ` · 当前领跑：${sortedStandings[0].name} (${sortedStandings[0].score} 分)`
-                  : ''}
+                {isEn ? (
+                  <>
+                    Completed{' '}
+                    <span className="font-mono-num font-bold text-[#f5dfab]">
+                      {completedRounds}
+                    </span>{' '}
+                    / {totalRounds} Rounds · {state.players.length} Players
+                    {sortedStandings[0] && completedRounds > 0
+                      ? ` · Leader: ${getPlayerDisplayName(sortedStandings[0], 'en')} (${sortedStandings[0].score} pts)`
+                      : ''}
+                  </>
+                ) : (
+                  <>
+                    已完成第{' '}
+                    <span className="font-mono-num font-bold text-[#f5dfab]">
+                      {completedRounds}
+                    </span>{' '}
+                    / {totalRounds} 轮 · {state.players.length} 人对局
+                    {sortedStandings[0] && completedRounds > 0
+                      ? ` · 当前领跑：${sortedStandings[0].name} (${sortedStandings[0].score} 分)`
+                      : ''}
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -525,7 +548,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
-                计分表
+                {isEn ? 'Table' : '计分表'}
               </button>
               <button
                 type="button"
@@ -537,7 +560,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                 }`}
               >
                 <LineChart className="h-3.5 w-3.5" />
-                走势图
+                {isEn ? 'Chart' : '走势图'}
               </button>
               <button
                 type="button"
@@ -548,7 +571,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                     : 'text-[#d9c7a3] hover:text-[#f5dfab]'
                 }`}
               >
-                并排对照
+                {isEn ? 'Split View' : '并排对照'}
               </button>
             </div>
 
@@ -556,7 +579,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="关闭记分板"
+                aria-label={isEn ? 'Close scoreboard' : '关闭记分板'}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#c99c4a]/45 bg-[#23160f] text-[#e2be76] transition-colors hover:bg-[#362317] hover:text-[#fff3cf]"
               >
                 <X className="h-4 w-4" />
@@ -573,27 +596,31 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#b99b66]/45 pb-2">
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-[#2a1d14] px-2 py-0.5 font-mono-num text-xs font-bold text-[#f5dfab]">
-                    第 {latestRound.roundNumber} 轮结算
+                    {isEn ? `Round ${latestRound.roundNumber} Summary` : `第 ${latestRound.roundNumber} 轮结算`}
                   </span>
                   <span className="text-sm font-bold text-[#2a1d14]">
-                    每人发 {latestRound.cardsDealt} 张
+                    {isEn ? `${latestRound.cardsDealt} cards each` : `每人发 ${latestRound.cardsDealt} 张`}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full border border-[#b99b66]/65 bg-[#fffaf0] px-2.5 py-0.5 text-xs font-semibold text-[#2a1d14]">
                     {latestRound.trumpSuit ? (
                       <>
                         <SuitCrest suit={latestRound.trumpSuit} size={13} />
-                        <span>王牌：{SUIT_META[latestRound.trumpSuit].nameZh}</span>
+                        <span>
+                          {isEn
+                            ? `Trump: ${getSuitName(latestRound.trumpSuit, 'en')}`
+                            : `王牌：${getSuitName(latestRound.trumpSuit, 'zh')}`}
+                        </span>
                       </>
                     ) : (
                       <>
                         <NoTrumpCrest size={13} />
-                        <span>无王牌</span>
+                        <span>{isEn ? 'No Trump' : '无王牌'}</span>
                       </>
                     )}
                   </span>
                 </div>
                 <span className="text-xs font-medium text-[#5d4a3a]">
-                  精准命中 +20 + 10×墩 · 偏差每墩 -10
+                  {isEn ? 'Exact: +20 + 10×tricks · Miss: -10/diff' : '精准命中 +20 + 10×墩 · 偏差每墩 -10'}
                 </span>
               </div>
 
@@ -610,6 +637,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                   );
                   if (!res) return null;
                   const cloudChanged = res.originalBid !== res.bid;
+                  const displayName = getPlayerDisplayName(player, lang);
                   return (
                     <div
                       key={player.id}
@@ -622,29 +650,31 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                       <div className="flex min-w-0 items-center gap-2">
                         <CharacterAvatar
                           avatarKey={getAvatarKey(player)}
-                          name={player.name}
+                          name={displayName}
                           accentColor={player.accentColor}
                           size="sm"
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-sm font-bold text-[#2a1d14]">
-                              {player.name}
+                              {displayName}
                             </span>
                             {isLocalPlayer(player) && (
                               <span className="rounded bg-[#2a1d14] px-1 py-0.5 text-[10px] font-bold text-[#f5dfab]">
-                                你
+                                {isEn ? 'You' : '你'}
                               </span>
                             )}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#4b3a2c]">
                             <span className="font-mono-num font-semibold">
-                              叫 {res.bid} 吃 {res.tricksWon}
+                              {isEn
+                                ? `Bid ${res.bid} · Won ${res.tricksWon}`
+                                : `叫 ${res.bid} 吃 ${res.tricksWon}`}
                             </span>
                             {cloudChanged && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-[#dbeafe] px-1.5 py-0.5 text-[10px] font-semibold text-[#1e40af]">
                                 <Cloud className="h-2.5 w-2.5" />
-                                云朵 {res.originalBid}→{res.bid}
+                                {isEn ? 'Cloud' : '云朵'} {res.originalBid}→{res.bid}
                               </span>
                             )}
                           </div>
@@ -664,10 +694,10 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                           ) : (
                             <XCircle className="h-3 w-3" />
                           )}
-                          {res.delta >= 0 ? `+${res.delta}` : res.delta} 分
+                          {res.delta >= 0 ? `+${res.delta}` : res.delta}{isEn ? '' : ' 分'}
                         </span>
                         <span className="mt-0.5 font-num text-xs font-bold text-[#3f2d1f]">
-                          总计 {res.cumulativeScore}
+                          {isEn ? `Total ${res.cumulativeScore}` : `总计 ${res.cumulativeScore}`}
                         </span>
                       </div>
                     </div>
@@ -692,13 +722,13 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                     <thead>
                       <tr className="border-b-2 border-[#a87e38]/75 bg-[#efe0be]">
                         <th className="px-2.5 py-2.5 font-display text-xs font-bold text-[#2a1d14]">
-                          轮次
+                          {isEn ? 'Rd' : '轮次'}
                         </th>
                         <th className="px-2 py-2.5 text-center font-display text-xs font-bold text-[#2a1d14]">
-                          张数
+                          {isEn ? 'Cards' : '张数'}
                         </th>
                         <th className="px-2 py-2.5 text-center font-display text-xs font-bold text-[#2a1d14]">
-                          王牌
+                          {isEn ? 'Trump' : '王牌'}
                         </th>
                         {state.players.map((player) => (
                           <th
@@ -714,11 +744,11 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                   style={{ backgroundColor: player.accentColor }}
                                 />
                                 <span className="max-w-[88px] truncate text-xs font-bold text-[#2a1d14]">
-                                  {player.name}
+                                  {getPlayerDisplayName(player, lang)}
                                 </span>
                               </div>
                               <span className="text-[10px] font-medium text-[#5d4a3a]">
-                                预/实 · 增减 · 累计
+                                {isEn ? 'Bid/Won · Δ · Total' : '预/实 · 增减 · 累计'}
                               </span>
                             </div>
                           </th>
@@ -752,8 +782,8 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                 className="inline-flex items-center justify-center"
                                 title={
                                   round.trumpSuit
-                                    ? SUIT_META[round.trumpSuit].nameZh
-                                    : '无王牌'
+                                    ? getSuitName(round.trumpSuit, lang)
+                                    : isEn ? 'No Trump' : '无王牌'
                                 }
                               >
                                 {round.trumpSuit ? (
@@ -791,8 +821,12 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                       className="inline-flex items-center gap-0.5 rounded border border-[#c6ad7c] bg-[#fffaf0] px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#3f2d1f]"
                                       title={
                                         cloudChanged
-                                          ? `云朵调叫：原预测 ${res.originalBid} -> ${res.bid}，实赢 ${res.tricksWon}`
-                                          : `预测 ${res.bid}，实赢 ${res.tricksWon}`
+                                          ? isEn
+                                            ? `Cloud adjusted bid: ${res.originalBid} -> ${res.bid}, won ${res.tricksWon}`
+                                            : `云朵调叫：原预测 ${res.originalBid} -> ${res.bid}，实赢 ${res.tricksWon}`
+                                          : isEn
+                                            ? `Bid ${res.bid}, won ${res.tricksWon}`
+                                            : `预测 ${res.bid}，实赢 ${res.tricksWon}`
                                       }
                                     >
                                       {res.bid}/{res.tricksWon}
@@ -842,7 +876,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                 ? '?'
                                 : canShowBid
                                   ? String(player.bid)
-                                  : '密';
+                                  : isEn ? '•' : '密';
                             return (
                               <td
                                 key={player.id}
@@ -852,7 +886,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                   {bidLabel}/{player.tricksWon}
                                 </span>
                                 <span className="ml-1.5 text-[11px] text-[#7d5c24]">
-                                  进行中
+                                  {isEn ? 'Live' : '进行中'}
                                 </span>
                               </td>
                             );
@@ -866,7 +900,9 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                             colSpan={3 + state.players.length}
                             className="px-4 py-8 text-center text-sm text-[#5d4a3a]"
                           >
-                            尚无已完成回合记录。完成首轮后将在此逐轮记账。
+                            {isEn
+                              ? 'No completed rounds yet. Scores will be recorded after Round 1.'
+                              : '尚无已完成回合记录。完成首轮后将在此逐轮记账。'}
                           </td>
                         </tr>
                       )}
@@ -879,7 +915,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                           colSpan={3}
                           className="px-3 py-2.5 font-display text-xs font-bold text-[#2a1d14]"
                         >
-                          当前总分 · 排名 · 命中率
+                          {isEn ? 'Total · Rank · Accuracy' : '当前总分 · 排名 · 命中率'}
                         </td>
                         {state.players.map((player) => {
                           const rank = rankByPlayerId.get(player.id) ?? 1;
@@ -912,7 +948,8 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                                   </span>
                                 </div>
                                 <span className="mt-0.5 font-mono-num text-[10px] font-semibold text-[#5d4a3a]">
-                                  精准 {player.totalExactBids}/{player.totalBidsMade} (
+                                  {isEn ? 'Exact ' : '精准 '}
+                                  {player.totalExactBids}/{player.totalBidsMade} (
                                   {player.totalBidsMade > 0 ? `${rate}%` : '—'})
                                 </span>
                               </div>
@@ -931,10 +968,10 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                 <div className="rounded-xl border border-[#b48940]/70 bg-[#f8eed6]/90 p-3.5 shadow-sm">
                   <div className="mb-2 flex items-center justify-between">
                     <h3 className="font-display text-sm font-bold text-[#2a1d14]">
-                      积分走势折线图
+                      {isEn ? 'Score Progression' : '积分走势折线图'}
                     </h3>
                     <span className="text-[11px] text-[#5d4a3a]">
-                      悬停轮次列可查看各轮分差
+                      {isEn ? 'Hover rounds to inspect deltas' : '悬停轮次列可查看各轮分差'}
                     </span>
                   </div>
                   <ScoreProgressionChart
@@ -956,12 +993,34 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
             <>
               <div className="text-xs text-[#d9c7a3]">
                 {isFinalRoundDone ? (
+                  isEn ? (
+                    <span>
+                      All{' '}
+                      <span className="font-mono-num font-bold text-[#f5dfab]">
+                        {totalRounds}
+                      </span>{' '}
+                      rounds finished — ready to unveil final standings &amp; badges.
+                    </span>
+                  ) : (
+                    <span>
+                      全部{' '}
+                      <span className="font-mono-num font-bold text-[#f5dfab]">
+                        {totalRounds}
+                      </span>{' '}
+                      轮已结束，准备揭晓最终排名与成就。
+                    </span>
+                  )
+                ) : isEn ? (
                   <span>
-                    全部{' '}
+                    Next: Round{' '}
                     <span className="font-mono-num font-bold text-[#f5dfab]">
-                      {totalRounds}
+                      {state.roundIndex + 2}
                     </span>{' '}
-                    轮已结束，准备揭晓最终排名与成就。
+                    ·{' '}
+                    <span className="font-mono-num font-bold text-[#f5dfab]">
+                      {nextCardsCount ?? state.roundIndex + 2}
+                    </span>{' '}
+                    cards each
                   </span>
                 ) : (
                   <span>
@@ -981,8 +1040,11 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 {onlineRoundSync && (
                   <span className="rounded-lg border border-[#c99c4a]/45 bg-[#122620]/90 px-2.5 py-1 font-mono-num text-xs font-semibold text-[#f5dfab]">
-                    已就绪 {onlineRoundSync.readyIds.length}/{onlineRoundSync.totalActiveHumans}
-                    {countdownSec !== null ? ` · ${countdownSec}s 后自动继续` : ''}
+                    {isEn ? 'Ready ' : '已就绪 '}
+                    {onlineRoundSync.readyIds.length}/{onlineRoundSync.totalActiveHumans}
+                    {countdownSec !== null
+                      ? isEn ? ` · auto in ${countdownSec}s` : ` · ${countdownSec}s 后自动继续`
+                      : ''}
                   </span>
                 )}
 
@@ -992,7 +1054,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                     onClick={onlineRoundSync.onForceNextRound}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#c99c4a]/65 bg-[#2a1b12] px-4 py-2.5 text-xs font-bold text-[#f5dfab] transition-colors hover:bg-[#3a2619]"
                   >
-                    <span>房主立即继续</span>
+                    <span>{isEn ? 'Host Continue Now' : '房主立即继续'}</span>
                   </button>
                 )}
 
@@ -1018,19 +1080,29 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                   {onlineRoundSync?.isLocalReady ? (
                     <>
                       <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-                      <span>已就绪 · 等待其他好友</span>
+                      <span>
+                        {isEn ? 'Ready · Waiting for friends' : '已就绪 · 等待其他好友'}
+                      </span>
                     </>
                   ) : isFinalRoundDone ? (
                     <>
                       <Trophy className="h-4 w-4" />
-                      <span>{onlineRoundSync ? '准备揭晓最终冠军' : '揭晓最终冠军'}</span>
+                      <span>
+                        {onlineRoundSync
+                          ? isEn ? 'Ready for Final Podium' : '准备揭晓最终冠军'
+                          : isEn ? 'Reveal Champion' : '揭晓最终冠军'}
+                      </span>
                     </>
                   ) : (
                     <>
                       <span>
                         {onlineRoundSync
-                          ? `准备开始第 ${state.roundIndex + 2} 轮`
-                          : `开始第 ${state.roundIndex + 2} 轮`}
+                          ? isEn
+                            ? `Ready for Round ${state.roundIndex + 2}`
+                            : `准备开始第 ${state.roundIndex + 2} 轮`
+                          : isEn
+                            ? `Start Round ${state.roundIndex + 2}`
+                            : `开始第 ${state.roundIndex + 2} 轮`}
                       </span>
                       <ChevronRight className="h-4 w-4" />
                     </>
@@ -1041,7 +1113,15 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
           ) : (
             <>
               <span className="text-xs text-[#cbb894]">
-                提示：对局中随时可按 <kbd className="rounded border border-[#c99c4a]/45 bg-[#120b07] px-1.5 py-0.5 font-mono-num text-[11px] text-[#f5dfab]">Tab</kbd> 查阅真理之书
+                {isEn ? (
+                  <>
+                    Tip: Press <kbd className="rounded border border-[#c99c4a]/45 bg-[#120b07] px-1.5 py-0.5 font-mono-num text-[11px] text-[#f5dfab]">Tab</kbd> anytime to toggle the Pad of Truth
+                  </>
+                ) : (
+                  <>
+                    提示：对局中随时可按 <kbd className="rounded border border-[#c99c4a]/45 bg-[#120b07] px-1.5 py-0.5 font-mono-num text-[11px] text-[#f5dfab]">Tab</kbd> 查阅真理之书
+                  </>
+                )}
               </span>
               <button
                 type="button"
@@ -1049,7 +1129,7 @@ export const TruthPadModal: React.FC<TruthPadModalProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#c99c4a]/65 bg-[#2a1b12] px-4 py-2 text-sm font-semibold text-[#f5dfab] transition-colors hover:bg-[#3a2619]"
               >
                 <X className="h-4 w-4" />
-                <span>关闭记分板 (Esc / Tab)</span>
+                <span>{isEn ? 'Close (Esc / Tab)' : '关闭记分板 (Esc / Tab)'}</span>
               </button>
             </>
           )}

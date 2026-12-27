@@ -20,6 +20,11 @@ import {
 import type { GameLengthMode, GameState, Player, UiTheme } from '../engine/types';
 import { getSortedStandings } from '../engine/scoring';
 import { ACHIEVEMENTS } from '../storage/persistence';
+import {
+  getAchievementLocalized,
+  getPlayerDisplayName,
+  useLanguage,
+} from '../i18n';
 import { CharacterAvatar } from './CharacterAvatar';
 import { ScoreProgressionChart } from './TruthPadModal';
 
@@ -36,13 +41,13 @@ export interface VictoryScreenProps {
   onOpenTruthPad: () => void;
 }
 
-const LENGTH_MODE_LABELS: Record<GameLengthMode, string> = {
-  standard: '标准完整局',
-  amigoTournament: 'AMIGO 锦标赛',
-  special6: 'BGA 精选 6 轮',
-  first5: '前 5 轮快速',
-  first7: '前 7 轮进阶',
-  custom: '自定义轮次',
+const LENGTH_MODE_LABELS: Record<GameLengthMode, { zh: string; en: string }> = {
+  standard: { zh: '标准完整局', en: 'Standard Full' },
+  amigoTournament: { zh: 'AMIGO 锦标赛', en: 'AMIGO Tournament' },
+  special6: { zh: 'BGA 精选 6 轮', en: 'BGA Special 6' },
+  first5: { zh: '前 5 轮快速', en: 'First 5 Quick' },
+  first7: { zh: '前 7 轮进阶', en: 'First 7 Classic' },
+  custom: { zh: '自定义轮次', en: 'Custom Rounds' },
 };
 
 function renderAchievementIcon(iconName: string) {
@@ -91,6 +96,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
   onReturnLobby,
   onOpenTruthPad,
 }) => {
+  const { lang, isEn } = useLanguage();
   const isLocalPlayer = (player: Player) =>
     localPlayerId ? player.id === localPlayerId : player.isHuman;
   const standings = useMemo(
@@ -130,7 +136,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
   }, [newlyUnlockedAchievementIds]);
 
   return (
-    <div className="baize-surface flex h-screen w-full flex-col overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
+    <div className="baize-surface flex app-viewport w-full flex-col overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-5">
         {/* Champion Spotlight Guild Hall Banner */}
         <section className="walnut-surface brass-frame relative overflow-hidden rounded-2xl px-6 py-5 sm:px-8 sm:py-6">
@@ -139,7 +145,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
               {champion && (
                 <CharacterAvatar
                   avatarKey={getAvatarKey(champion)}
-                  name={champion.name}
+                  name={getPlayerDisplayName(champion, lang)}
                   accentColor={champion.accentColor}
                   size="xl"
                   isActive
@@ -151,21 +157,43 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
                   <Crown className="h-3.5 w-3.5 text-[#f5dfab]" />
                   <span>
                     {coChampions.length > 1
-                      ? `并列冠军（${coChampions.length} 位）`
-                      : '本局桂冠得主'}
+                      ? isEn
+                        ? `Co-Champions (${coChampions.length})`
+                        : `并列冠军（${coChampions.length} 位）`
+                      : isEn ? 'Match Champion' : '本局桂冠得主'}
                   </span>
                 </div>
 
                 <h1 className="mt-2 font-display text-2xl font-bold tracking-wide text-[#faf3e2] sm:text-3xl">
                   {coChampions.length > 1
-                    ? coChampions.map((p) => p.name).join(' · ')
-                    : champion?.name ?? '—'}
+                    ? coChampions.map((p) => getPlayerDisplayName(p, lang)).join(' · ')
+                    : champion
+                      ? getPlayerDisplayName(champion, lang)
+                      : '—'}
                 </h1>
 
                 <p className="mt-1.5 text-sm font-medium text-[#d9c7a3]">
                   {humanWon ? (
                     <span className="font-bold text-[#86efac]">
-                      荣耀加冕！你以精准预言与高超牌技摘得本局桂冠。
+                      {isEn
+                        ? 'Crowned Champion! Your predictions and card play ruled the table.'
+                        : '荣耀加冕！你以精准预言与高超牌技摘得本局桂冠。'}
+                    </span>
+                  ) : isEn ? (
+                    <span>
+                      You finished{' '}
+                      <span className="font-mono-num font-bold text-[#f5dfab]">
+                        #{humanRank}
+                      </span>{' '}
+                      with{' '}
+                      <span className="font-mono-num font-bold text-[#f5dfab]">
+                        {human?.score ?? 0}
+                      </span>{' '}
+                      pts (
+                      <span className="font-mono-num font-bold text-[#fca5a5]">
+                        {topScore - (human?.score ?? 0)}
+                      </span>{' '}
+                      behind 1st).
                     </span>
                   ) : (
                     <span>
@@ -188,15 +216,17 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-xs sm:justify-start">
                   <span className="rounded-md border border-[#c99c4a]/40 bg-[#120b07] px-2.5 py-1 text-[#d9c7a3]">
-                    {state.players.length} 人对局
+                    {isEn ? `${state.players.length} Players` : `${state.players.length} 人对局`}
                   </span>
                   <span className="rounded-md border border-[#c99c4a]/40 bg-[#120b07] px-2.5 py-1 text-[#d9c7a3]">
-                    {LENGTH_MODE_LABELS[state.config.lengthMode]} ·{' '}
-                    {state.roundHistory.length} 轮
+                    {LENGTH_MODE_LABELS[state.config.lengthMode][lang]} ·{' '}
+                    {isEn ? `${state.roundHistory.length}R` : `${state.roundHistory.length} 轮`}
                   </span>
                   {state.config.enableAnniversaryCards && (
                     <span className="rounded-md border border-[#e2be76]/55 bg-[#2d2110] px-2.5 py-1 font-semibold text-[#f5dfab]">
-                      25周年扩展 ({state.config.enabledSpecialCards.length} 张特殊牌)
+                      {isEn
+                        ? `25th Anniversary (${state.config.enabledSpecialCards.length} specials)`
+                        : `25周年扩展 (${state.config.enabledSpecialCards.length} 张特殊牌)`}
                     </span>
                   )}
                 </div>
@@ -207,14 +237,15 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
             <div className="flex flex-col items-center rounded-2xl border border-[#e2be76]/60 bg-[#130c08]/90 px-6 py-4 text-center shadow-inner">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#cbb894]">
                 <Trophy className="h-4 w-4 text-[#e2be76]" />
-                <span>冠军最终得分</span>
+                <span>{isEn ? 'Winning Score' : '冠军最终得分'}</span>
               </div>
               <div className="mt-1 font-num text-4xl font-bold text-[#f5dfab]">
                 {topScore}
               </div>
               <div className="mt-1 font-mono-num text-xs text-[#b8a581]">
-                精准命中 {champion?.totalExactBids ?? 0} /{' '}
-                {champion?.totalBidsMade ?? state.roundHistory.length} 轮
+                {isEn
+                  ? `Exact bids: ${champion?.totalExactBids ?? 0} / ${champion?.totalBidsMade ?? state.roundHistory.length}`
+                  : `精准命中 ${champion?.totalExactBids ?? 0} / ${champion?.totalBidsMade ?? state.roundHistory.length} 轮`}
               </div>
             </div>
           </div>
@@ -226,26 +257,31 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
             <div className="mb-3 flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[#f5dfab]" />
               <h2 className="font-display text-base font-bold text-[#f5dfab]">
-                本局解锁新成就（+{unlockedAchievements.length}）
+                {isEn
+                  ? `New Achievements Unlocked (+${unlockedAchievements.length})`
+                  : `本局解锁新成就（+${unlockedAchievements.length}）`}
               </h2>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {unlockedAchievements.map((ach) => (
-                <div
-                  key={ach.id}
-                  className="flex items-start gap-3 rounded-xl border border-[#c99c4a]/65 bg-[#2a1d11] px-3.5 py-2.5"
-                >
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f5dfab]/70 bg-[#462f14] text-[#f5dfab]">
-                    {renderAchievementIcon(ach.iconName)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-display text-sm font-bold text-[#fff3cf]">
-                      {ach.titleZh}
+              {unlockedAchievements.map((ach) => {
+                const loc = getAchievementLocalized(ach, lang);
+                return (
+                  <div
+                    key={ach.id}
+                    className="flex items-start gap-3 rounded-xl border border-[#c99c4a]/65 bg-[#2a1d11] px-3.5 py-2.5"
+                  >
+                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f5dfab]/70 bg-[#462f14] text-[#f5dfab]">
+                      {renderAchievementIcon(ach.iconName)}
                     </div>
-                    <p className="mt-0.5 text-xs text-[#d6c5a3]">{ach.descZh}</p>
+                    <div className="min-w-0">
+                      <div className="font-display text-sm font-bold text-[#fff3cf]">
+                        {loc.title}
+                      </div>
+                      <p className="mt-0.5 text-xs text-[#d6c5a3]">{loc.desc}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -258,11 +294,11 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
               <div className="flex items-center gap-2">
                 <Medal className="h-4 w-4 text-[#e2be76]" />
                 <h2 className="font-display text-base font-bold text-[#f5dfab]">
-                  最终战绩排名
+                  {isEn ? 'Final Standings' : '最终战绩排名'}
                 </h2>
               </div>
               <span className="text-xs text-[#cbb894]">
-                同分按精准命中轮次优先
+                {isEn ? 'Tie-break: exact-bid rounds' : '同分按精准命中轮次优先'}
               </span>
             </div>
 
@@ -270,12 +306,12 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-[#c99c4a]/30 bg-[#140d08] text-xs text-[#cbb894]">
-                    <th className="px-3.5 py-2.5 font-semibold">排名</th>
-                    <th className="px-3 py-2.5 font-semibold">玩家</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">最终总分</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">精准命中</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">命中率</th>
-                    <th className="px-3.5 py-2.5 text-right font-semibold">单轮最高</th>
+                    <th className="px-3.5 py-2.5 font-semibold">{isEn ? 'Rank' : '排名'}</th>
+                    <th className="px-3 py-2.5 font-semibold">{isEn ? 'Player' : '玩家'}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{isEn ? 'Score' : '最终总分'}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{isEn ? 'Exact' : '精准命中'}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{isEn ? 'Rate' : '命中率'}</th>
+                    <th className="px-3.5 py-2.5 text-right font-semibold">{isEn ? 'Best Rd' : '单轮最高'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -291,6 +327,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
                           )
                         : 0;
                     const bestDelta = bestRoundDeltaByPlayer.get(player.id) ?? 0;
+                    const displayName = getPlayerDisplayName(player, lang);
 
                     return (
                       <tr
@@ -322,18 +359,18 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
                           <div className="flex items-center gap-2.5">
                             <CharacterAvatar
                               avatarKey={getAvatarKey(player)}
-                              name={player.name}
+                              name={displayName}
                               accentColor={player.accentColor}
                               size="sm"
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <span className="truncate font-semibold text-[#faf3e2]">
-                                  {player.name}
+                                  {displayName}
                                 </span>
                                 {isLocalPlayer(player) && (
                                   <span className="rounded bg-[#c99c4a] px-1.5 py-0.5 text-[10px] font-bold text-[#1a1109]">
-                                    你
+                                    {isEn ? 'You' : '你'}
                                   </span>
                                 )}
                               </div>
@@ -364,10 +401,10 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
           <section className="walnut-surface brass-frame rounded-2xl p-4 lg:col-span-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-base font-bold text-[#f5dfab]">
-                全场积分走势图
+                {isEn ? 'Full Match Score Trajectory' : '全场积分走势图'}
               </h2>
               <span className="text-xs text-[#cbb894]">
-                悬停可回看任意回合分数
+                {isEn ? 'Hover to inspect any round' : '悬停可回看任意回合分数'}
               </span>
             </div>
             <ScoreProgressionChart
@@ -393,11 +430,19 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
               }}
             >
               <RefreshCw className="h-4 w-4" />
-              <span>{isOnlineMode ? '房主开启下一局' : '原班人马再来一局'}</span>
+              <span>
+                {isOnlineMode
+                  ? isEn ? 'Host Start Next Match' : '房主开启下一局'
+                  : isEn ? 'Play Again (Same Table)' : '原班人马再来一局'}
+              </span>
             </button>
           ) : (
             <div className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/50 bg-[#1a110b] px-5 py-3 text-sm font-semibold text-[#f5dfab]">
-              <span>等待房主开启下一局或返回房间…</span>
+              <span>
+                {isEn
+                  ? 'Waiting for host to start next match or return to room…'
+                  : '等待房主开启下一局或返回房间…'}
+              </span>
             </div>
           )}
 
@@ -408,7 +453,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
               className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/65 bg-[#281a11] px-5 py-3 text-sm font-semibold text-[#f5dfab] shadow-md transition-colors hover:bg-[#382518]"
             >
               <RefreshCw className="h-4 w-4" />
-              <span>回到联机房间调规则</span>
+              <span>{isEn ? 'Back to Room Settings' : '回到联机房间调规则'}</span>
             </button>
           )}
 
@@ -418,7 +463,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
             className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/65 bg-[#281a11] px-5 py-3 text-sm font-semibold text-[#f5dfab] shadow-md transition-colors hover:bg-[#382518]"
           >
             <ScrollText className="h-4 w-4" />
-            <span>查看完整真理之书</span>
+            <span>{isEn ? 'View Full Scoreboard' : '查看完整真理之书'}</span>
           </button>
 
           <button
@@ -427,7 +472,11 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
             className="inline-flex items-center gap-2 rounded-xl border border-[#c99c4a]/45 bg-[#112c24] px-5 py-3 text-sm font-semibold text-[#e6dfd1] shadow-md transition-colors hover:border-[#e2be76]/75 hover:bg-[#193d32]"
           >
             <Home className="h-4 w-4" />
-            <span>{isOnlineMode ? '离开房间回大厅' : '返回牌桌大厅'}</span>
+            <span>
+              {isOnlineMode
+                ? isEn ? 'Leave Room to Lobby' : '离开房间回大厅'
+                : isEn ? 'Return to Lobby' : '返回牌桌大厅'}
+            </span>
           </button>
         </footer>
       </div>

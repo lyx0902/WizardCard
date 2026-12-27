@@ -21,8 +21,10 @@ import {
   type GameState,
   type PlayerProfileStats,
   type Suit,
+  type UiLanguage,
   type UiTheme,
 } from '../engine';
+import { getPersonaLocalized } from '../i18n';
 import {
   buildInviteUrl,
   clearInviteQueryFromUrl,
@@ -481,6 +483,7 @@ export function useWizardGame() {
   );
 
   const uiTheme: UiTheme = profile.uiTheme ?? 'azure';
+  const language: UiLanguage = profile.language ?? 'zh';
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -534,6 +537,38 @@ export function useWizardGame() {
       ...prev,
       uiTheme: (prev.uiTheme ?? 'azure') === 'azure' ? 'emerald' : 'azure',
     }));
+  }, [persistProfilePatch]);
+
+  const handleSetLanguage = useCallback(
+    (nextLang: UiLanguage) => {
+      soundEngine.unlock();
+      soundEngine.playClick();
+      persistProfilePatch((prev) => {
+        const swappedName =
+          nextLang === 'en' && prev.playerName === '首席巫师'
+            ? 'Arch Wizard'
+            : nextLang === 'zh' && prev.playerName === 'Arch Wizard'
+              ? '首席巫师'
+              : prev.playerName;
+        return { ...prev, language: nextLang, playerName: swappedName };
+      });
+    },
+    [persistProfilePatch],
+  );
+
+  const handleToggleLanguage = useCallback(() => {
+    soundEngine.unlock();
+    soundEngine.playClick();
+    persistProfilePatch((prev) => {
+      const nextLang: UiLanguage = (prev.language ?? 'zh') === 'zh' ? 'en' : 'zh';
+      const swappedName =
+        nextLang === 'en' && prev.playerName === '首席巫师'
+          ? 'Arch Wizard'
+          : nextLang === 'zh' && prev.playerName === 'Arch Wizard'
+            ? '首席巫师'
+            : prev.playerName;
+      return { ...prev, language: nextLang, playerName: swappedName };
+    });
   }, [persistProfilePatch]);
 
   const handleToggleSound = useCallback(() => {
@@ -1194,10 +1229,10 @@ export function useWizardGame() {
   const personaLabels = useMemo<Partial<Record<AiPersonaId, string>>>(() => {
     const map: Partial<Record<AiPersonaId, string>> = {};
     for (const p of AI_PERSONA_LIST) {
-      map[p.id] = p.titleZh;
+      map[p.id] = getPersonaLocalized(p, language).title;
     }
     return map;
-  }, []);
+  }, [language]);
 
   return {
     profile,
@@ -1205,6 +1240,7 @@ export function useWizardGame() {
     savedGame,
     screen,
     uiTheme,
+    language,
     config,
     selectedPersonas,
     personas: AI_PERSONA_LIST,
@@ -1233,6 +1269,8 @@ export function useWizardGame() {
     handleChangeSelectedPersonas,
     handleSetUiTheme,
     handleToggleUiTheme,
+    handleSetLanguage,
+    handleToggleLanguage,
     handleToggleSound,
     handleChangeVolume,
     handleStartGame,

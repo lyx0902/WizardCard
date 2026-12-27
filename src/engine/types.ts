@@ -425,6 +425,8 @@ export interface MatchHistoryItem {
 
 export type UiTheme = 'emerald' | 'azure';
 
+export type UiLanguage = 'zh' | 'en';
+
 export interface PlayerProfileStats {
   playerName: string;
   gamesPlayed: number;
@@ -440,6 +442,7 @@ export interface PlayerProfileStats {
   savedConfig?: GameConfig;
   selectedPersonas?: AiPersonaId[];
   uiTheme?: UiTheme;
+  language?: UiLanguage;
   soundEnabled: boolean;
   soundVolume: number;
 }

@@ -15,6 +15,7 @@ import { RulesCodexModal } from './components/RulesCodexModal';
 import { TruthPadModal, type OnlineRoundSyncInfo } from './components/TruthPadModal';
 import { VictoryScreen } from './components/VictoryScreen';
 import { useWizardGame } from './hooks/useWizardGame';
+import { LanguageProvider } from './i18n';
 
 export const App: React.FC = () => {
   const {
@@ -22,6 +23,7 @@ export const App: React.FC = () => {
     savedGame,
     screen,
     uiTheme,
+    language,
     config,
     selectedPersonas,
     personas,
@@ -50,6 +52,8 @@ export const App: React.FC = () => {
     handleChangeSelectedPersonas,
     handleSetUiTheme,
     handleToggleUiTheme,
+    handleSetLanguage,
+    handleToggleLanguage,
     handleToggleSound,
     handleChangeVolume,
     handleStartGame,
@@ -225,9 +229,10 @@ export const App: React.FC = () => {
       : null;
 
   return (
+    <LanguageProvider lang={language} onChangeLang={handleSetLanguage}>
     <div
       data-ui-theme={uiTheme}
-      className="h-screen w-screen overflow-hidden bg-[#091c18] text-[#f4ecd8]"
+      className="app-viewport w-screen overflow-hidden bg-[#091c18] text-[#f4ecd8]"
     >
       {screen === 'lobby' || !gameState ? (
         <LobbyScreen
@@ -239,6 +244,7 @@ export const App: React.FC = () => {
           uiTheme={uiTheme}
           onlineRoomCode={onlineRoom.active ? onlineRoom.roomCode : null}
           onChangeUiTheme={handleSetUiTheme}
+          onToggleLanguage={handleToggleLanguage}
           onUpdatePlayerName={handleUpdatePlayerName}
           onChangeConfig={handleChangeConfig}
           onChangeSelectedPersonas={handleChangeSelectedPersonas}
@@ -302,6 +308,7 @@ export const App: React.FC = () => {
             setIsRulesCodexOpen(true);
           }}
           onToggleUiTheme={handleToggleUiTheme}
+          onToggleLanguage={handleToggleLanguage}
           onToggleCardStyle={handleToggleCardStyle}
           onCycleAiSpeed={handleCycleAiSpeed}
           onToggleAiThoughts={handleToggleAiThoughts}
@@ -398,6 +405,7 @@ export const App: React.FC = () => {
         }}
       />
     </div>
+    </LanguageProvider>
   );
 };
 

@@ -12,6 +12,11 @@ import {
 } from 'lucide-react';
 import { getSortedStandings } from '../engine/scoring';
 import type { GameState, Player } from '../engine/types';
+import {
+  getPlayerDisplayName,
+  localizeThoughtSummary,
+  useLanguage,
+} from '../i18n';
 import { CharacterAvatar } from './CharacterAvatar';
 import { PlayingCard } from './PlayingCard';
 
@@ -69,6 +74,8 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   ultraCompact = false,
   seatAlign = 'center',
 }) => {
+  const { lang, isEn } = useLanguage();
+  const displayName = getPlayerDisplayName(player, lang);
   const rank = useMemo(
     () => getPlayerRank(state.players, player.id),
     [state.players, player.id],
@@ -111,7 +118,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
       progressBadge = (
         <span className="inline-flex items-center gap-1 rounded-full border border-[#c99c4a]/55 bg-[#2a1d3e]/85 px-2 py-0.5 text-[10px] font-semibold text-[#f5dfab]">
           <Lock className="h-2.5 w-2.5 shrink-0 text-[#e2be76]" />
-          <span>已叫</span>
+          <span>{isEn ? 'Bid' : '已叫'}</span>
         </span>
       );
     } else if (
@@ -121,13 +128,13 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
       progressBadge = (
         <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-950/75 px-2 py-0.5 text-[10px] font-medium text-amber-200">
           <Hourglass className="h-2.5 w-2.5 shrink-0 animate-pulse text-amber-300" />
-          <span>思考中...</span>
+          <span>{isEn ? 'Thinking...' : '思考中...'}</span>
         </span>
       );
     } else {
       progressBadge = (
         <span className="inline-flex items-center rounded-full border border-[#c99c4a]/30 bg-[#0d221c]/80 px-2 py-0.5 text-[10px] font-medium text-[#b9aa8c]">
-          待叫分
+          {isEn ? 'Waiting' : '待叫分'}
         </span>
       );
     }
@@ -150,7 +157,9 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
           <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-rose-300" />
         )}
         <span className="font-mono-num whitespace-nowrap">
-          已吃 {player.tricksWon} / 叫 {player.bid}
+          {isEn
+            ? `Won ${player.tricksWon}/${player.bid}`
+            : `已吃 ${player.tricksWon} / 叫 ${player.bid}`}
         </span>
       </span>
     );
@@ -158,13 +167,13 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
     progressBadge = (
       <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/55 bg-amber-950/75 px-2 py-0.5 text-[10px] font-medium text-amber-200">
         <Hourglass className="h-2.5 w-2.5 shrink-0 animate-pulse text-amber-300" />
-        <span>思考中...</span>
+        <span>{isEn ? 'Thinking...' : '思考中...'}</span>
       </span>
     );
   } else {
     progressBadge = (
       <span className="inline-flex items-center rounded-full border border-[#c99c4a]/30 bg-[#0d221c]/80 px-2 py-0.5 text-[10px] font-medium text-[#b9aa8c]">
-        待叫分
+        {isEn ? 'Waiting' : '待叫分'}
       </span>
     );
   }
@@ -224,7 +233,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
         className="hover:scale-110 transition-transform duration-150 z-20"
       />
       <span className="mt-0.5 rounded-full border border-[#e2be76]/60 bg-[#1a120b]/92 px-1.5 py-[1px] text-[9px] font-semibold tracking-wider text-[#f5dfab] shadow">
-        明牌
+        {isEn ? 'Open' : '明牌'}
       </span>
     </motion.div>
   );
@@ -240,7 +249,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
           {isTrickWinner && (
             <div className="pointer-events-none absolute -top-2.5 right-2 z-20 inline-flex items-center gap-1 rounded-full border border-[#fff2c2] bg-[#5c3d0c] px-2 py-0.5 text-[9px] font-bold text-[#fff4d4] shadow-md">
               <Trophy className="h-2.5 w-2.5 text-[#fde68a]" />
-              <span>赢墩</span>
+              <span>{isEn ? 'Won' : '赢墩'}</span>
             </div>
           )}
 
@@ -249,7 +258,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             {!ultraCompact && (
               <CharacterAvatar
                 avatarKey={player.personaId ?? 'player'}
-                name={player.name}
+                name={displayName}
                 accentColor={player.accentColor}
                 size={compact ? 'sm' : 'md'}
                 isActive={isCurrentTurn}
@@ -262,16 +271,16 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                 <div className="flex items-center gap-1 min-w-0">
                   {ultraCompact && isDealer && (
                     <span className="shrink-0 rounded bg-[#4c3410] px-1 text-[9px] font-bold text-[#fde68a]">
-                      庄
+                      {isEn ? 'D' : '庄'}
                     </span>
                   )}
                   <span
                     className={`truncate font-semibold leading-tight text-[#f7eed8] ${
                       ultraCompact ? 'text-[11px]' : compact ? 'text-xs' : 'text-[13px]'
                     }`}
-                    title={player.name}
+                    title={displayName}
                   >
-                    {player.name}
+                    {displayName}
                   </span>
                 </div>
 
@@ -283,7 +292,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                   </span>
                 ) : (
                   <span
-                    title={`当前第 ${rank} 名`}
+                    title={isEn ? `Rank #${rank}` : `当前第 ${rank} 名`}
                     className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-[1px] font-mono-num text-[9px] font-bold leading-none ${
                       rank === 1 && player.score > 0
                         ? 'border border-[#e2be76]/70 bg-[#4c3410]/90 text-[#fde68a]'
@@ -315,16 +324,16 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                           />
                           <span className="truncate">
                             {onlineSeatInfo.aiTakeover
-                              ? 'AI 托管中'
+                              ? isEn ? 'AI Takeover' : 'AI 托管中'
                               : !onlineSeatInfo.connected
-                                ? '重连中'
+                                ? isEn ? 'Reconnecting' : '重连中'
                                 : onlineSeatInfo.isHost
-                                  ? '在线房主'
-                                  : '在线好友'}
+                                  ? isEn ? 'Online Host' : '在线房主'
+                                  : isEn ? 'Online Friend' : '在线好友'}
                           </span>
                         </>
                       ) : (
-                        <span>真人牌手</span>
+                        <span>{isEn ? 'Human Player' : '真人牌手'}</span>
                       )}
                     </span>
                   ) : personaLabel ? (
@@ -336,7 +345,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                     </span>
                   ) : (
                     <span className="text-[10px] leading-tight text-[#8f8064]">
-                      AI 牌手
+                      {isEn ? 'AI Player' : 'AI 牌手'}
                     </span>
                   )}
 
@@ -365,7 +374,9 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                       : 'border-amber-400/70 bg-amber-950/75 text-amber-100 hover:bg-amber-900'
                   }`}
                 >
-                  {onlineSeatInfo.aiTakeover ? '取消 AI 托管' : '临时 AI 托管'}
+                  {onlineSeatInfo.aiTakeover
+                    ? isEn ? 'End AI Takeover' : '取消 AI 托管'
+                    : isEn ? 'Temp AI Takeover' : '临时 AI 托管'}
                 </button>
               </div>
             )}
@@ -377,7 +388,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             {!hasForesightCard ? (
               <div
                 className="flex items-center gap-1.5 shrink-0"
-                title={`剩余手牌 ${effectiveHandCount} 张`}
+                title={isEn ? `${effectiveHandCount} cards left` : `剩余手牌 ${effectiveHandCount} 张`}
               >
                 {!ultraCompact && visibleBackSlivers > 0 && (
                   <div className="relative flex items-center h-4">
@@ -399,13 +410,13 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                   </div>
                 )}
                 <span className="font-mono-num text-[10px] font-semibold text-[#cbb894]">
-                  {effectiveHandCount}张
+                  {isEn ? `${effectiveHandCount}c` : `${effectiveHandCount}张`}
                 </span>
               </div>
             ) : (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[#e2be76]">
                 <Sparkles className="h-2.5 w-2.5" />
-                <span>预见</span>
+                <span>{isEn ? 'Visible' : '预见'}</span>
               </span>
             )}
           </div>
@@ -414,10 +425,10 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
         {!foresightOnLeft && foresightNode}
       </div>
 
-      {/* Optional compact AI Thought pill (hidden on compact viewports to prevent collisions; full breakdown lives in SidePanel) */}
+      {/* Optional compact AI Thought pill */}
       {showAiThought && !compact && thought?.summaryZh && (
         <div
-          title={thought.summaryZh}
+          title={localizeThoughtSummary(thought.summaryZh, lang)}
           className={`mt-1 rounded-lg border border-emerald-400/35 bg-[#082019]/92 px-2 py-1 text-[10px] leading-snug text-emerald-100/95 shadow-[0_4px_12px_rgba(0,0,0,0.45)] backdrop-blur-xs ${
             seatAlign === 'center'
               ? 'hidden xl:block max-w-[220px]'
@@ -426,7 +437,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
         >
           <div className="flex items-center gap-1">
             <BrainCircuit className="h-3 w-3 shrink-0 text-emerald-300" />
-            <span className="truncate">{thought.summaryZh}</span>
+            <span className="truncate">{localizeThoughtSummary(thought.summaryZh, lang)}</span>
           </div>
         </div>
       )}
@@ -440,9 +451,11 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.92 }}
             transition={{ duration: 0.18 }}
-            className={`pointer-events-none absolute z-30 w-max min-w-[136px] max-w-[198px] rounded-lg border border-[#e2be76]/80 bg-[#faf3e2] px-2.5 py-1 text-[11px] font-medium leading-snug text-[#2a1d14] shadow-[0_6px_18px_rgba(0,0,0,0.52)] ${
+            className={`pointer-events-none absolute z-30 w-max min-w-[124px] max-w-[192px] rounded-lg border border-[#e2be76]/80 bg-[#faf3e2] px-2.5 py-1 text-[11px] font-medium leading-snug text-[#2a1d14] shadow-[0_6px_18px_rgba(0,0,0,0.52)] ${
               seatAlign === 'center'
-                ? 'left-full ml-2.5 top-1/2 -translate-y-1/2'
+                ? ultraCompact
+                  ? 'top-full mt-1 left-1/2 -translate-x-1/2 max-w-[172px] text-[10px]'
+                  : 'left-full ml-2.5 top-1/2 -translate-y-1/2'
                 : seatAlign === 'left'
                   ? 'left-0 bottom-full mb-1.5'
                   : 'right-0 bottom-full mb-1.5'

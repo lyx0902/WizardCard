@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
 import type { AiPersonaId } from '../engine/types';
+import { useLanguage } from '../i18n';
 
 export interface CharacterAvatarProps {
   avatarKey: AiPersonaId | 'player';
@@ -511,6 +512,7 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
   isDealer = false,
   className = '',
 }) => {
+  const { isEn } = useLanguage();
   const rawUid = useId();
   const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
   const [imgFailed, setImgFailed] = useState(false);
@@ -623,17 +625,17 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
         </div>
       </div>
 
-      {/* Antique-Gold Dealer Seal Badge (庄) */}
+      {/* Antique-Gold Dealer Seal Badge (庄 / D) */}
       {isDealer && (
         <span
-          title="本轮庄家"
+          title={isEn ? 'Round Dealer' : '本轮庄家'}
           className={`absolute z-10 inline-flex items-center justify-center rounded-full font-display font-bold leading-none text-[#1e1309] shadow-[0_2px_6px_rgba(0,0,0,0.65)] ring-1 ring-[#2a1a0b] ${dims.dealerBadge} ${dims.dealerText}`}
           style={{
             background:
               'radial-gradient(circle at 32% 28%, #fff4cc 0%, #e4bd6d 52%, #a6772a 100%)',
           }}
         >
-          庄
+          {isEn ? 'D' : '庄'}
         </span>
       )}
     </div>

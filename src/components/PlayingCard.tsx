@@ -7,6 +7,13 @@ import {
   type SpecialCardKind,
   type Suit,
 } from '../engine/types';
+import {
+  getSpecialCardInfo,
+  getSuitName,
+  getSuitShort,
+  useLanguage,
+  type Language,
+} from '../i18n';
 import { SpecialCrest, SuitCrest } from './SuitCrest';
 
 export interface PlayingCardProps {
@@ -253,23 +260,36 @@ const SPECIAL_META: Record<
   },
 };
 
-function getCardAriaLabel(card?: Card, faceDown?: boolean, options?: CardPlayOptions): string {
-  if (!card || faceDown) return '牌背';
+function getCardAriaLabel(
+  lang: Language,
+  card?: Card,
+  faceDown?: boolean,
+  options?: CardPlayOptions,
+): string {
+  if (!card || faceDown) return lang === 'en' ? 'Card Back' : '牌背';
   if (card.kind === 'number') {
-    return `${SUIT_META[card.suit].nameZh} ${card.rank}`;
+    return `${getSuitName(card.suit, lang)} ${card.rank}`;
   }
   if (card.kind === 'wizard') {
-    return `巫师 (${SUIT_META[card.variant].raceZh})`;
+    return lang === 'en'
+      ? `Wizard (${SUIT_META[card.variant].raceEn})`
+      : `巫师 (${SUIT_META[card.variant].raceZh})`;
   }
   if (card.kind === 'jester') {
-    return `小丑 (${SUIT_META[card.variant].raceZh})`;
+    return lang === 'en'
+      ? `Jester (${SUIT_META[card.variant].raceEn})`
+      : `小丑 (${SUIT_META[card.variant].raceZh})`;
   }
-  const base = SPECIAL_META[card.special].titleZh;
+  const base = getSpecialCardInfo(card.special, lang).name;
   if (options?.declaredSuit) {
-    return `${base} · 宣告${SUIT_META[options.declaredSuit].nameZh}`;
+    return lang === 'en'
+      ? `${base} · Declared ${getSuitName(options.declaredSuit, 'en')}`
+      : `${base} · 宣告${SUIT_META[options.declaredSuit].nameZh}`;
   }
   if (options?.shapeshifterAs) {
-    return `${base} · ${options.shapeshifterAs === 'wizard' ? '化作巫师' : '化作小丑'}`;
+    return lang === 'en'
+      ? `${base} · ${options.shapeshifterAs === 'wizard' ? 'As Wizard' : 'As Jester'}`
+      : `${base} · ${options.shapeshifterAs === 'wizard' ? '化作巫师' : '化作小丑'}`;
   }
   return base;
 }
@@ -340,7 +360,8 @@ const SpecialOptionsOverlay: React.FC<{
   options?: CardPlayOptions;
   compact: boolean;
   hasNameplate: boolean;
-}> = ({ options, compact, hasNameplate }) => {
+  lang: Language;
+}> = ({ options, compact, hasNameplate, lang }) => {
   if (!options?.declaredSuit && !options?.shapeshifterAs) return null;
 
   const bottomOffset = hasNameplate ? (compact ? 'bottom-[17px]' : 'bottom-[24px]') : 'bottom-1';
@@ -367,7 +388,11 @@ const SpecialOptionsOverlay: React.FC<{
               compact ? 'text-[8px]' : 'text-[10px]'
             }`}
           >
-            {compact ? visual.shortZh : `${visual.shortZh}色`}
+            {lang === 'en'
+              ? getSuitShort(suit, 'en')
+              : compact
+                ? visual.shortZh
+                : `${visual.shortZh}色`}
           </span>
         </div>
       </div>
@@ -399,7 +424,11 @@ const SpecialOptionsOverlay: React.FC<{
               compact ? 'text-[8px]' : 'text-[10px]'
             }`}
           >
-            {compact ? (isWizard ? '巫师' : '小丑') : isWizard ? '化作巫师' : '化作小丑'}
+            {lang === 'en'
+              ? isWizard ? 'Wizard' : 'Jester'
+              : compact
+                ? isWizard ? '巫师' : '小丑'
+                : isWizard ? '化作巫师' : '化作小丑'}
           </span>
         </div>
       </div>
@@ -443,7 +472,8 @@ const IllustratedCardFace: React.FC<{
   size: NonNullable<PlayingCardProps['size']>;
   isTrump: boolean;
   options?: CardPlayOptions;
-}> = ({ card, metrics, size, isTrump, options }) => {
+  lang: Language;
+}> = ({ card, metrics, size, isTrump, options, lang }) => {
   const isCompact = size === 'xs' || size === 'sm';
 
   // ---------------- NUMBER CARD (1..13) ----------------
@@ -643,7 +673,7 @@ const IllustratedCardFace: React.FC<{
               <span
                 className={`font-display font-bold tracking-[0.14em] text-[#fdf0c9] leading-none ${metrics.nameplateText}`}
               >
-                巫师
+                {lang === 'en' ? 'Wizard' : '巫师'}
               </span>
             </div>
           )}
@@ -726,7 +756,7 @@ const IllustratedCardFace: React.FC<{
               <span
                 className={`font-display font-bold tracking-[0.14em] text-[#fcebd2] leading-none ${metrics.nameplateText}`}
               >
-                小丑
+                {lang === 'en' ? 'Jester' : '小丑'}
               </span>
             </div>
           )}
@@ -737,6 +767,7 @@ const IllustratedCardFace: React.FC<{
 
   // ---------------- 25TH ANNIVERSARY SPECIAL CARDS ----------------
   const specialMeta = SPECIAL_META[card.special];
+  const specialLoc = getSpecialCardInfo(card.special, lang);
   const isFractionalBadge = card.special === 'juggler' || card.special === 'cloud';
 
   return (
@@ -749,7 +780,7 @@ const IllustratedCardFace: React.FC<{
       <div className="relative h-full w-full overflow-hidden rounded-[6px] bg-[#140f0c]">
         <img
           src={specialMeta.imgSrc}
-          alt={specialMeta.titleZh}
+          alt={specialLoc.name}
           draggable={false}
           className="h-full w-full object-cover object-center"
         />
@@ -773,14 +804,14 @@ const IllustratedCardFace: React.FC<{
               isCompact
                 ? isFractionalBadge
                   ? 'h-4 px-1 text-[9px]'
-                  : 'h-4 w-4 text-[10px]'
+                  : 'h-4 min-w-[16px] px-0.5 text-[9px]'
                 : isFractionalBadge
                   ? 'h-6 px-1.5 text-[11px]'
-                  : 'h-6 w-6 text-[13px]'
+                  : 'h-6 min-w-[24px] px-1 text-[11px]'
             }`}
             style={{ backgroundColor: `${specialMeta.badgeBg}eb` }}
           >
-            {specialMeta.badge}
+            {lang === 'en' ? (isFractionalBadge ? specialMeta.badge : specialLoc.badge) : specialMeta.badge}
           </span>
           {!isCompact && (
             <span
@@ -800,6 +831,7 @@ const IllustratedCardFace: React.FC<{
           options={options}
           compact={isCompact}
           hasNameplate={metrics.showNameplate}
+          lang={lang}
         />
 
         {/* Dark-vellum gilded bottom nameplate */}
@@ -810,9 +842,9 @@ const IllustratedCardFace: React.FC<{
           >
             {!isCompact && <SpecialCrest kind={card.special} size={12} />}
             <span
-              className={`font-display font-bold tracking-[0.1em] text-[#faeccb] leading-none ${metrics.nameplateText}`}
+              className={`truncate font-display font-bold tracking-[0.06em] text-[#faeccb] leading-none ${metrics.nameplateText}`}
             >
-              {specialMeta.titleZh}
+              {specialLoc.name}
             </span>
           </div>
         )}
@@ -831,7 +863,8 @@ const BgaClassicCardFace: React.FC<{
   size: NonNullable<PlayingCardProps['size']>;
   isTrump: boolean;
   options?: CardPlayOptions;
-}> = ({ card, metrics, size, isTrump, options }) => {
+  lang: Language;
+}> = ({ card, metrics, size, isTrump, options, lang }) => {
   const isCompact = size === 'xs' || size === 'sm';
 
   // ---------------- NUMBER CARD (BGA Classic) ----------------
@@ -866,7 +899,7 @@ const BgaClassicCardFace: React.FC<{
               />
             ) : (
               <span className="rounded bg-[#fef08a] px-1 py-[1px] text-[9px] font-extrabold leading-none text-[#5a3b04]">
-                主
+                {lang === 'en' ? 'T' : '主'}
               </span>
             ))}
         </div>
@@ -942,7 +975,7 @@ const BgaClassicCardFace: React.FC<{
             <span
               className={`font-display font-bold tracking-[0.14em] text-[#fde68a] leading-none ${metrics.nameplateText}`}
             >
-              巫师
+              {lang === 'en' ? 'Wizard' : '巫师'}
             </span>
           </div>
         )}
@@ -990,7 +1023,7 @@ const BgaClassicCardFace: React.FC<{
             <span
               className={`font-display font-bold tracking-[0.14em] text-[#e6fffa] leading-none ${metrics.nameplateText}`}
             >
-              小丑
+              {lang === 'en' ? 'Jester' : '小丑'}
             </span>
           </div>
         )}
@@ -1000,7 +1033,9 @@ const BgaClassicCardFace: React.FC<{
 
   // ---------------- 25TH ANNIVERSARY SPECIAL CARDS (BGA Classic) ----------------
   const specialMeta = SPECIAL_META[card.special];
+  const specialLoc = getSpecialCardInfo(card.special, lang);
   const isFractional = card.special === 'juggler' || card.special === 'cloud';
+  const badgeText = lang === 'en' ? (isFractional ? specialMeta.badge : specialLoc.badge) : specialMeta.badge;
 
   return (
     <div
@@ -1017,11 +1052,11 @@ const BgaClassicCardFace: React.FC<{
         <span
           className={`font-bold text-white ${isFractional ? 'font-num' : 'font-display'} ${metrics.bgaHeaderRank}`}
         >
-          {specialMeta.badge}
+          {badgeText}
         </span>
         {isTrump ? (
           <span className="rounded bg-[#fef08a] px-1 py-[1px] text-[9px] font-extrabold leading-none text-[#5a3b04]">
-            主
+            {lang === 'en' ? 'T' : '主'}
           </span>
         ) : (
           <SpecialCrest kind={card.special} size={metrics.cornerIcon} className="text-white" />
@@ -1038,7 +1073,7 @@ const BgaClassicCardFace: React.FC<{
             className={`font-bold leading-none ${isFractional ? 'font-num text-sm' : 'font-display text-xs'}`}
             style={{ color: specialMeta.bgaHeaderHex }}
           >
-            {specialMeta.badge}
+            {badgeText}
           </span>
         )}
       </div>
@@ -1047,6 +1082,7 @@ const BgaClassicCardFace: React.FC<{
         options={options}
         compact={isCompact}
         hasNameplate={metrics.showNameplate}
+        lang={lang}
       />
 
       {metrics.showNameplate && (
@@ -1055,9 +1091,9 @@ const BgaClassicCardFace: React.FC<{
           style={{ backgroundColor: specialMeta.bgaHeaderHex }}
         >
           <span
-            className={`font-display font-bold tracking-[0.1em] text-white leading-none ${metrics.nameplateText}`}
+            className={`truncate font-display font-bold tracking-[0.06em] text-white leading-none ${metrics.nameplateText}`}
           >
-            {specialMeta.titleZh}
+            {specialLoc.name}
           </span>
         </div>
       )}
@@ -1105,7 +1141,8 @@ const OriginalCardFace: React.FC<{
   size: NonNullable<PlayingCardProps['size']>;
   isTrump: boolean;
   options?: CardPlayOptions;
-}> = ({ card, metrics, size, isTrump, options }) => {
+  lang: Language;
+}> = ({ card, metrics, size, isTrump, options, lang }) => {
   const src = getOriginalCardImgSrc(card);
   // 25th Anniversary Special cards seamlessly reuse the high-res dark-fantasy painted face
   if (!src) {
@@ -1116,12 +1153,13 @@ const OriginalCardFace: React.FC<{
         size={size}
         isTrump={isTrump}
         options={options}
+        lang={lang}
       />
     );
   }
 
   const isCompact = size === 'xs' || size === 'sm';
-  const aria = getCardAriaLabel(card, false, options);
+  const aria = getCardAriaLabel(lang, card, false, options);
 
   return (
     <div
@@ -1143,7 +1181,7 @@ const OriginalCardFace: React.FC<{
             isCompact ? 'px-1 py-[0.5px] text-[7px] leading-none' : 'px-1.5 py-[1px] text-[9px] leading-none'
           }`}
         >
-          <span>主</span>
+          <span>{lang === 'en' ? 'T' : '主'}</span>
         </div>
       )}
     </div>
@@ -1166,6 +1204,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   onMouseEnter,
   className = '',
 }) => {
+  const { lang } = useLanguage();
   const metrics = SIZE_METRICS[size];
   const isFaceDown = !card || faceDown;
   const isInteractive = Boolean(onClick);
@@ -1192,7 +1231,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     .filter(Boolean)
     .join(' ');
 
-  const ariaLabel = getCardAriaLabel(card, isFaceDown, options);
+  const ariaLabel = getCardAriaLabel(lang, card, isFaceDown, options);
   const tooltip = disabled && disabledReason ? disabledReason : undefined;
 
   const content = isFaceDown ? (
@@ -1208,6 +1247,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       size={size}
       isTrump={isTrump}
       options={options}
+      lang={lang}
     />
   ) : styleMode === 'bgaClassic' ? (
     <BgaClassicCardFace
@@ -1216,6 +1256,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       size={size}
       isTrump={isTrump}
       options={options}
+      lang={lang}
     />
   ) : (
     <IllustratedCardFace
@@ -1224,6 +1265,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       size={size}
       isTrump={isTrump}
       options={options}
+      lang={lang}
     />
   );
 

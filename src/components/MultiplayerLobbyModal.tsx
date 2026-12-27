@@ -38,6 +38,12 @@ import {
 } from '../engine/types';
 import { buildRoundSchedule, getDeckSize } from '../engine/variants';
 import {
+  getPersonaLocalized,
+  localizeMultiplayerText,
+  localizeSeatName,
+  useLanguage,
+} from '../i18n';
+import {
   buildInviteUrl,
   copyTextToClipboard,
   DEFAULT_PUBLIC_WEB_URL,
@@ -71,25 +77,25 @@ export interface MultiplayerLobbyModalProps {
   onStartOnlineMatch: () => void;
 }
 
-const LENGTH_LABELS: Record<GameLengthMode, string> = {
-  standard: '标准完整',
-  amigoTournament: 'AMIGO 10轮',
-  special6: '精选 6 轮',
-  first5: '前 5 轮',
-  first7: '前 7 轮',
-  custom: '自定义',
+const LENGTH_LABELS: Record<GameLengthMode, { zh: string; en: string }> = {
+  standard: { zh: '标准完整', en: 'Standard' },
+  amigoTournament: { zh: 'AMIGO 10轮', en: 'AMIGO 10R' },
+  special6: { zh: '精选 6 轮', en: 'Special 6' },
+  first5: { zh: '前 5 轮', en: 'First 5' },
+  first7: { zh: '前 7 轮', en: 'First 7' },
+  custom: { zh: '自定义', en: 'Custom' },
 };
 
-const BID_VISIBILITY_LABELS: Record<BiddingVisibility, string> = {
-  open: '公开叫分',
-  hidden: '隐藏同步',
-  secret: '绝密轮末',
+const BID_VISIBILITY_LABELS: Record<BiddingVisibility, { zh: string; en: string }> = {
+  open: { zh: '公开叫分', en: 'Open' },
+  hidden: { zh: '隐藏同步', en: 'Hidden' },
+  secret: { zh: '绝密轮末', en: 'Secret' },
 };
 
-const EVEN_BID_LABELS: Record<EvenBidRestriction, string> = {
-  none: '无限制',
-  plusMinus1: '±1 禁平',
-  canadian: '加拿大规则',
+const EVEN_BID_LABELS: Record<EvenBidRestriction, { zh: string; en: string }> = {
+  none: { zh: '无限制', en: 'No Hook' },
+  plusMinus1: { zh: '±1 禁平', en: '±1 Hook' },
+  canadian: { zh: '加拿大规则', en: 'Canadian' },
 };
 
 export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
@@ -113,6 +119,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
   onSetGuestReady,
   onStartOnlineMatch,
 }) => {
+  const { lang, isEn } = useLanguage();
   const supabaseReady = isSupabaseConfigured(realtimeConfig);
 
   const [transportMode, setTransportMode] = useState<RoomTransportMode>(() =>
@@ -177,14 +184,22 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
     setLocalError(null);
     if (transportMode === 'supabase' && !supabaseReady) {
       setShowConfigDrawer(true);
-      setLocalError('请先填写 Supabase Project URL 与 Anon Key，或先切换到「本机多标签模式」试玩。');
+      setLocalError(
+        isEn
+          ? 'Please enter your Supabase Project URL and Anon Key first, or switch to Local Multi-Tab mode.'
+          : '请先填写 Supabase Project URL 与 Anon Key，或先切换到「本机多标签模式」试玩。',
+      );
       return;
     }
     setBusyAction('create');
     try {
       await onCreateRoom(transportMode);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : '创建房间失败');
+      setLocalError(
+        err instanceof Error
+          ? localizeMultiplayerText(err.message, lang)
+          : isEn ? 'Failed to create room.' : '创建房间失败',
+      );
     } finally {
       setBusyAction(null);
     }
@@ -194,19 +209,31 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
     setLocalError(null);
     const code = normalizeRoomCodeInput(joinInput);
     if (code.length < 4) {
-      setLocalError('请输入有效的 6 位房间码，或直接粘贴完整的邀请链接。');
+      setLocalError(
+        isEn
+          ? 'Please enter a valid 6-character room code or paste the full invite link.'
+          : '请输入有效的 6 位房间码，或直接粘贴完整的邀请链接。',
+      );
       return;
     }
     if (transportMode === 'supabase' && !supabaseReady) {
       setShowConfigDrawer(true);
-      setLocalError('当前尚未配置 Supabase Realtime 连接参数，请先展开下方配置并保存。');
+      setLocalError(
+        isEn
+          ? 'Supabase Realtime is not configured yet. Expand settings below and save.'
+          : '当前尚未配置 Supabase Realtime 连接参数，请先展开下方配置并保存。',
+      );
       return;
     }
     setBusyAction('join');
     try {
       await onJoinRoom(code, transportMode);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : '加入房间失败');
+      setLocalError(
+        err instanceof Error
+          ? localizeMultiplayerText(err.message, lang)
+          : isEn ? 'Failed to join room.' : '加入房间失败',
+      );
     } finally {
       setBusyAction(null);
     }
@@ -232,12 +259,16 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
   const emptySeatCount = snapshot?.seats.filter((s) => s.kind === 'empty').length ?? 0;
   const readyHumanCount = humanSeats.filter((s) => s.ready).length;
 
+  const displayedError =
+    localError || localizeMultiplayerText(onlineRoom.errorMessage, lang);
+  const displayedNotice = localizeMultiplayerText(onlineRoom.noticeMessage, lang);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="好友联机对战大厅"
+      aria-label={isEn ? 'Online Multiplayer Lobby' : '好友联机对战大厅'}
       onClick={() => {
         if (!onlineRoom.active || snapshot?.status === 'playing') {
           onClose();
@@ -257,11 +288,17 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
             <div>
               <h2 className="font-display text-lg font-bold text-[#f5dfab]">
                 {onlineRoom.active && onlineRoom.roomCode
-                  ? `联机房间 · ${onlineRoom.roomCode}`
-                  : '好友共享对战 · 联机大厅'}
+                  ? isEn
+                    ? `Online Room · ${onlineRoom.roomCode}`
+                    : `联机房间 · ${onlineRoom.roomCode}`
+                  : isEn
+                    ? 'Online Multiplayer · Play With Friends'
+                    : '好友共享对战 · 联机大厅'}
               </h2>
               <p className="text-[11px] text-[#cbb894]">
-                GitHub Pages 网页版与 Windows 桌面 .exe 互通 · ECDH 端到端加密防偷牌 · 支持真人 + AI 混排
+                {isEn
+                  ? 'Web, Android & Desktop Cross-Play · ECDH End-to-End Encrypted Hands · Human + AI Mixed Tables'
+                  : 'GitHub Pages 网页版与 Windows 桌面 .exe 互通 · ECDH 端到端加密防偷牌 · 支持真人 + AI 混排'}
               </p>
             </div>
           </div>
@@ -284,18 +321,18 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
               <span>
                 {onlineRoom.connectionStatus === 'connected'
                   ? onlineRoom.transportMode === 'supabase'
-                    ? '云端通道已连接'
-                    : '本机多标签已连接'
+                    ? isEn ? 'Cloud Connected' : '云端通道已连接'
+                    : isEn ? 'Local Tabs Connected' : '本机多标签已连接'
                   : supabaseReady
-                    ? 'Supabase 云端就绪'
-                    : '未配置云端 · 可用本机模式'}
+                    ? isEn ? 'Supabase Cloud Ready' : 'Supabase 云端就绪'
+                    : isEn ? 'No Cloud · Local Ready' : '未配置云端 · 可用本机模式'}
               </span>
             </span>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="关闭联机窗口"
+              aria-label={isEn ? 'Close multiplayer modal' : '关闭联机窗口'}
               className="rounded-lg border border-[#c99c4a]/40 bg-[#1a110b] p-1.5 text-[#cbb894] transition-colors hover:border-[#f5dfab] hover:text-[#fff3cf]"
             >
               <X className="h-4 w-4" />
@@ -306,15 +343,15 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {/* Error / Notice Banner */}
-          {(localError || onlineRoom.errorMessage || onlineRoom.noticeMessage) && (
+          {(displayedError || displayedNotice) && (
             <div
               className={`flex items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
-                localError || onlineRoom.errorMessage
+                displayedError
                   ? 'border-rose-400/65 bg-rose-950/65 text-rose-100'
                   : 'border-sky-400/55 bg-sky-950/60 text-sky-100'
               }`}
             >
-              <span>{localError || onlineRoom.errorMessage || onlineRoom.noticeMessage}</span>
+              <span>{displayedError || displayedNotice}</span>
             </div>
           )}
 
@@ -325,28 +362,32 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="rounded-xl border border-[#c99c4a]/35 bg-[#12251f]/75 p-3">
                   <label className="block text-[11px] font-semibold text-[#cbb894]">
-                    我的联机昵称
+                    {isEn ? 'Your Display Name' : '我的联机昵称'}
                   </label>
                   <input
                     type="text"
                     maxLength={16}
                     value={playerName}
                     onChange={(e) => onUpdatePlayerName(e.target.value)}
-                    placeholder="输入在牌桌显示的名称"
+                    placeholder={isEn ? 'Name shown at the table' : '输入在牌桌显示的名称'}
                     className="mt-1.5 w-full rounded-lg border border-[#c99c4a]/45 bg-[#0c1a16] px-3 py-2 text-sm font-semibold text-[#faf3e2] outline-none focus:border-[#f5dfab]"
                   />
                 </div>
 
                 <div className="rounded-xl border border-[#c99c4a]/35 bg-[#12251f]/75 p-3">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-[#cbb894]">
-                    <span>联机传输通道</span>
+                    <span>{isEn ? 'Transport Channel' : '联机传输通道'}</span>
                     <button
                       type="button"
                       onClick={() => setShowConfigDrawer((v) => !v)}
                       className="inline-flex items-center gap-1 text-[#f5dfab] underline-offset-2 hover:underline"
                     >
                       <Settings2 className="h-3 w-3" />
-                      <span>{showConfigDrawer ? '收起通道设置' : '配置 Supabase'}</span>
+                      <span>
+                        {showConfigDrawer
+                          ? isEn ? 'Hide Settings' : '收起通道设置'
+                          : isEn ? 'Configure Supabase' : '配置 Supabase'}
+                      </span>
                     </button>
                   </div>
                   <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -360,7 +401,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                       }`}
                     >
                       <Globe className="h-3.5 w-3.5" />
-                      <span>云端互通</span>
+                      <span>{isEn ? 'Cloud Online' : '云端互通'}</span>
                     </button>
                     <button
                       type="button"
@@ -372,7 +413,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5" />
-                      <span>本机多标签</span>
+                      <span>{isEn ? 'Local Tabs' : '本机多标签'}</span>
                     </button>
                   </div>
                 </div>
@@ -386,24 +427,28 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     <div className="flex items-center gap-2">
                       <Crown className="h-4 w-4 text-[#fde68a]" />
                       <h3 className="font-display text-base font-bold text-[#f5dfab]">
-                        创建好友房间（我是房主）
+                        {isEn ? 'Create Room (Host)' : '创建好友房间（我是房主）'}
                       </h3>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#cbb894]">
-                      沿用你当前大厅选好的规则开房，生成 6 位房间码与 GitHub Pages 邀请链接，好友无需下载客户端点开即进。
+                      {isEn
+                        ? 'Uses your current lobby rules to create a 6-character code and instant web invite link — friends join right from any browser.'
+                        : '沿用你当前大厅选好的规则开房，生成 6 位房间码与 GitHub Pages 邀请链接，好友无需下载客户端点开即进。'}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
                       <span className="rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-0.5 text-[#f5dfab]">
-                        {config.playerCount} 人桌
+                        {isEn ? `${config.playerCount} Players` : `${config.playerCount} 人桌`}
                       </span>
                       <span className="rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-0.5 text-[#f5dfab]">
-                        {LENGTH_LABELS[config.lengthMode]} · {roundCount} 轮
+                        {LENGTH_LABELS[config.lengthMode][lang]} · {isEn ? `${roundCount}R` : `${roundCount} 轮`}
                       </span>
                       <span className="rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-0.5 text-[#f5dfab]">
-                        {BID_VISIBILITY_LABELS[config.biddingVisibility]}
+                        {BID_VISIBILITY_LABELS[config.biddingVisibility][lang]}
                       </span>
                       <span className="rounded-md border border-[#c99c4a]/35 bg-[#1a110b] px-2 py-0.5 text-[#f5dfab]">
-                        {config.enableAnniversaryCards ? `25周年 (${deckSize}张)` : '经典 60 张'}
+                        {config.enableAnniversaryCards
+                          ? isEn ? `25th (${deckSize} cards)` : `25周年 (${deckSize}张)`
+                          : isEn ? 'Classic 60' : '经典 60 张'}
                       </span>
                     </div>
                   </div>
@@ -424,7 +469,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     ) : (
                       <UserPlus className="h-4 w-4" />
                     )}
-                    <span>{busyAction === 'create' ? '正在创建房间…' : '创建房间并生成邀请链接'}</span>
+                    <span>
+                      {busyAction === 'create'
+                        ? isEn ? 'Creating room…' : '正在创建房间…'
+                        : isEn ? 'Create Room & Invite Link' : '创建房间并生成邀请链接'}
+                    </span>
                   </button>
                 </section>
 
@@ -434,11 +483,13 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     <div className="flex items-center gap-2">
                       <Link2 className="h-4 w-4 text-[#93c5fd]" />
                       <h3 className="font-display text-base font-bold text-[#f5dfab]">
-                        输入房间码 / 链接加入
+                        {isEn ? 'Join by Code / Invite Link' : '输入房间码 / 链接加入'}
                       </h3>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#cbb894]">
-                      输入房主发来的 6 位房间码，或直接粘贴整条邀请链接。若中途手滑刷新，再次加入将自动恢复你的原座位与手牌。
+                      {isEn
+                        ? "Enter the host's 6-character code or paste the full invite URL. Accidentally refreshed? Rejoining restores your exact seat and hand."
+                        : '输入房主发来的 6 位房间码，或直接粘贴整条邀请链接。若中途手滑刷新，再次加入将自动恢复你的原座位与手牌。'}
                     </p>
 
                     <div className="mt-3">
@@ -451,7 +502,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                             void handleJoin();
                           }
                         }}
-                        placeholder="如 K7M9P2 或直接粘贴邀请链接"
+                        placeholder={
+                          isEn
+                            ? 'e.g. K7M9P2 or paste invite link'
+                            : '如 K7M9P2 或直接粘贴邀请链接'
+                        }
                         className="w-full rounded-lg border border-[#c99c4a]/50 bg-[#0c1a16] px-3 py-2.5 font-mono-num text-sm font-bold tracking-widest text-[#faf3e2] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-[#8f8064] outline-none focus:border-[#f5dfab]"
                       />
                     </div>
@@ -468,7 +523,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     ) : (
                       <Users className="h-4 w-4" />
                     )}
-                    <span>{busyAction === 'join' ? '正在连接房主…' : '加入好友牌桌'}</span>
+                    <span>
+                      {busyAction === 'join'
+                        ? isEn ? 'Connecting to host…' : '正在连接房主…'
+                        : isEn ? "Join Friend's Table" : '加入好友牌桌'}
+                    </span>
                   </button>
                 </section>
               </div>
@@ -480,11 +539,15 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     <div className="flex items-center gap-2">
                       <KeyRound className="h-4 w-4 text-[#e2be76]" />
                       <h4 className="font-display text-sm font-bold text-[#f5dfab]">
-                        Supabase Realtime 零后端通道配置
+                        {isEn
+                          ? 'Supabase Realtime Zero-Server Config'
+                          : 'Supabase Realtime 零后端通道配置'}
                       </h4>
                     </div>
                     <span className="text-[11px] text-[#b9a682]">
-                      仅使用 Broadcast + Presence 实时广播，无需建表、无需后端 IP
+                      {isEn
+                        ? 'Broadcast + Presence only — no DB tables or backend server required'
+                        : '仅使用 Broadcast + Presence 实时广播，无需建表、无需后端 IP'}
                     </span>
                   </div>
 
@@ -509,7 +572,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                         type="text"
                         value={draftKey}
                         onChange={(e) => setDraftKey(e.target.value)}
-                        placeholder="eyJhbGciOi... 或 sb_publishable_..."
+                        placeholder={isEn ? 'eyJhbGciOi... or sb_publishable_...' : 'eyJhbGciOi... 或 sb_publishable_...'}
                         className="mt-1 w-full rounded-lg border border-[#c99c4a]/40 bg-[#091511] px-2.5 py-1.5 font-mono-num text-xs text-[#faf3e2] outline-none focus:border-[#f5dfab]"
                       />
                     </div>
@@ -517,7 +580,9 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-semibold text-[#cbb894]">
-                      公开邀请链接基准地址（桌面 .exe 复制邀请链接时指向的 GitHub Pages 地址）
+                      {isEn
+                        ? 'Public Invite Base URL (used when desktop/APK copies invite links)'
+                        : '公开邀请链接基准地址（桌面 .exe 复制邀请链接时指向的 GitHub Pages 地址）'}
                     </label>
                     <input
                       type="url"
@@ -530,7 +595,15 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <p className="text-[11px] text-[#a99878]">
-                      提示：也可在 GitHub 仓库 Variables/Secrets 中写入 <code>VITE_SUPABASE_URL</code> 与 <code>VITE_SUPABASE_ANON_KEY</code>，部署后所有好友零配置直连。
+                      {isEn ? (
+                        <>
+                          Tip: Configure <code>VITE_SUPABASE_URL</code> &amp; <code>VITE_SUPABASE_ANON_KEY</code> in GitHub Actions Variables so friends connect with zero setup.
+                        </>
+                      ) : (
+                        <>
+                          提示：也可在 GitHub 仓库 Variables/Secrets 中写入 <code>VITE_SUPABASE_URL</code> 与 <code>VITE_SUPABASE_ANON_KEY</code>，部署后所有好友零配置直连。
+                        </>
+                      )}
                     </p>
                     <div className="flex items-center gap-2">
                       <button
@@ -541,10 +614,10 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                         {configSavedFlash ? (
                           <>
                             <Check className="h-3.5 w-3.5 text-emerald-300" />
-                            <span>已保存到本机</span>
+                            <span>{isEn ? 'Saved Locally' : '已保存到本机'}</span>
                           </>
                         ) : (
-                          <span>保存通道配置</span>
+                          <span>{isEn ? 'Save Config' : '保存通道配置'}</span>
                         )}
                       </button>
                     </div>
@@ -556,7 +629,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#c99c4a]/25 bg-[#10211c]/65 px-3.5 py-2 text-[11px] text-[#cbb894]">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>每局自动协商 WebCrypto ECDH + AES-GCM 会话密钥，手牌按座位独立加密下发，抓包亦无法偷看他人底牌。</span>
+                  <span>
+                    {isEn
+                      ? 'Per-peer WebCrypto ECDH + AES-GCM-256 encryption protects every hand state — zero peeking even on shared broadcast channels.'
+                      : '每局自动协商 WebCrypto ECDH + AES-GCM 会话密钥，手牌按座位独立加密下发，抓包亦无法偷看他人底牌。'}
+                  </span>
                 </span>
               </div>
             </>
@@ -568,7 +645,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                 <div className="flex flex-wrap items-center gap-3">
                   <div>
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#b9a682]">
-                      房间邀请码
+                      {isEn ? 'Room Code' : '房间邀请码'}
                     </div>
                     <div className="font-mono-num text-2xl font-extrabold tracking-[0.18em] text-[#fde68a]">
                       {snapshot.roomCode}
@@ -578,8 +655,12 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                   <div className="max-w-[340px]">
                     <div className="text-[10px] font-semibold text-[#b9a682]">
                       {snapshot.transportMode === 'local'
-                        ? '本机多标签测试链接（同浏览器新开标签粘贴即可加入）'
-                        : '好友邀请链接（发微信/QQ，浏览器打开免下载直连）'}
+                        ? isEn
+                          ? 'Local Multi-Tab Link (open in another tab of this browser)'
+                          : '本机多标签测试链接（同浏览器新开标签粘贴即可加入）'
+                        : isEn
+                          ? 'Friend Invite Link (share via chat — instant browser join)'
+                          : '好友邀请链接（发微信/QQ，浏览器打开免下载直连）'}
                     </div>
                     <div className="truncate font-mono-num text-xs text-[#e8dcbf]" title={inviteUrl}>
                       {inviteUrl}
@@ -596,12 +677,12 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     {copiedKey === 'link' ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-emerald-300" />
-                        <span>已复制链接</span>
+                        <span>{isEn ? 'Link Copied' : '已复制链接'}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        <span>复制邀请链接</span>
+                        <span>{isEn ? 'Copy Invite Link' : '复制邀请链接'}</span>
                       </>
                     )}
                   </button>
@@ -612,7 +693,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/45 bg-[#1a110b] px-2.5 py-1.5 text-xs font-semibold text-[#e6d7b6] hover:border-[#f5dfab]"
                   >
                     {copiedKey === 'code' ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-                    <span>{copiedKey === 'code' ? '已复制' : '仅复制码'}</span>
+                    <span>
+                      {copiedKey === 'code'
+                        ? isEn ? 'Copied' : '已复制'
+                        : isEn ? 'Copy Code' : '仅复制码'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -622,18 +707,24 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h3 className="font-display text-sm font-bold text-[#f5dfab]">
-                      牌桌席位（{humanSeats.length} 位真人 / {snapshot.seats.length} 人桌）
+                      {isEn
+                        ? `Table Seats (${humanSeats.length} Human / ${snapshot.seats.length}-Player Table)`
+                        : `牌桌席位（${humanSeats.length} 位真人 / ${snapshot.seats.length} 人桌）`}
                     </h3>
                     {emptySeatCount > 0 && (
                       <span className="text-[11px] text-[#cbb894]">
-                        · 开局时剩余 {emptySeatCount} 个空位将自动由 AI 补齐
+                        {isEn
+                          ? `· ${emptySeatCount} open seat(s) auto-filled with AI on start`
+                          : `· 开局时剩余 ${emptySeatCount} 个空位将自动由 AI 补齐`}
                       </span>
                     )}
                   </div>
 
                   {isHost && snapshot.status === 'waiting' && (
                     <div className="flex items-center gap-1 text-xs">
-                      <span className="mr-1 text-[11px] text-[#cbb894]">人数：</span>
+                      <span className="mr-1 text-[11px] text-[#cbb894]">
+                        {isEn ? 'Seats:' : '人数：'}
+                      </span>
                       {([3, 4, 5, 6] as const).map((cnt) => (
                         <button
                           key={cnt}
@@ -647,7 +738,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                               : 'border-[#c99c4a]/30 bg-[#1a110b] text-[#cbb894] hover:border-[#c99c4a]/65'
                           }`}
                         >
-                          {cnt}人
+                          {isEn ? `${cnt}P` : `${cnt}人`}
                         </button>
                       ))}
                     </div>
@@ -664,6 +755,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                   {snapshot.seats.map((seat) => {
                     const isSelf = seat.playerId === onlineRoom.localPlayerId;
                     const persona = seat.personaId ? AI_PERSONAS[seat.personaId] : undefined;
+                    const personaLoc = persona ? getPersonaLocalized(persona, lang) : null;
+                    const seatLabel =
+                      seat.kind === 'ai' && personaLoc
+                        ? personaLoc.name
+                        : localizeSeatName(seat.name, lang);
                     return (
                       <div
                         key={seat.seatIndex}
@@ -682,7 +778,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                             avatarKey={
                               seat.kind === 'ai' ? (seat.personaId ?? 'luna') : 'player'
                             }
-                            name={seat.name}
+                            name={seatLabel}
                             accentColor={seat.accentColor}
                             size="sm"
                             isActive={seat.kind === 'human' && seat.ready}
@@ -690,17 +786,17 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-bold text-[#faf3e2]">
-                                {seat.name}
+                                {seatLabel}
                               </span>
                               {seat.isHost && (
                                 <span className="inline-flex items-center gap-0.5 rounded bg-[#4c3210] px-1.5 py-0.5 text-[10px] font-bold text-[#fde68a]">
                                   <Crown className="h-2.5 w-2.5" />
-                                  房主
+                                  {isEn ? 'Host' : '房主'}
                                 </span>
                               )}
                               {isSelf && !seat.isHost && (
                                 <span className="rounded bg-[#2a1d14] px-1.5 py-0.5 text-[10px] font-bold text-[#f5dfab]">
-                                  你
+                                  {isEn ? 'You' : '你'}
                                 </span>
                               )}
                             </div>
@@ -715,21 +811,27 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                                   />
                                   <span>
                                     {!seat.connected
-                                      ? '离线重连中'
+                                      ? isEn ? 'Reconnecting' : '离线重连中'
                                       : seat.ready
-                                        ? '已准备就绪'
-                                        : '等待准备…'}
+                                        ? isEn ? 'Ready' : '已准备就绪'
+                                        : isEn ? 'Waiting…' : '等待准备…'}
                                   </span>
                                 </>
                               ) : seat.kind === 'ai' ? (
                                 <>
                                   <Bot className="h-3 w-3 text-[#e2be76]" />
                                   <span className="truncate">
-                                    AI 补位 · {persona?.difficultyLabelZh ?? '策略'}
+                                    {isEn
+                                      ? `AI Seat · ${personaLoc?.difficultyLabel ?? 'Strategy'}`
+                                      : `AI 补位 · ${personaLoc?.difficultyLabel ?? '策略'}`}
                                   </span>
                                 </>
                               ) : (
-                                <span>座位 #{seat.seatIndex + 1} · 空位可加入</span>
+                                <span>
+                                  {isEn
+                                    ? `Seat #${seat.seatIndex + 1} · Open for friend`
+                                    : `座位 #${seat.seatIndex + 1} · 空位可加入`}
+                                </span>
                               )}
                             </div>
                           </div>
@@ -745,7 +847,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                                 className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 bg-rose-950/60 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-900"
                               >
                                 <UserMinus className="h-3 w-3" />
-                                <span>请离</span>
+                                <span>{isEn ? 'Remove' : '请离'}</span>
                               </button>
                             ) : seat.kind === 'ai' ? (
                               <>
@@ -755,14 +857,14 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                                   className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/45 bg-[#1e150e] px-2 py-0.5 text-[11px] font-semibold text-[#f5dfab] hover:border-[#f5dfab]"
                                 >
                                   <RefreshCw className="h-3 w-3" />
-                                  <span>换 AI</span>
+                                  <span>{isEn ? 'Swap AI' : '换 AI'}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => onSetSeatMode(seat.seatIndex, 'empty')}
                                   className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/35 bg-[#122620] px-2 py-0.5 text-[11px] text-[#cbb894] hover:text-[#faf3e2]"
                                 >
-                                  <span>留空等好友</span>
+                                  <span>{isEn ? 'Open Seat' : '留空等好友'}</span>
                                 </button>
                               </>
                             ) : (
@@ -772,7 +874,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                                 className="inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/45 bg-[#1e150e] px-2 py-0.5 text-[11px] font-semibold text-[#f5dfab] hover:border-[#f5dfab]"
                               >
                                 <Bot className="h-3 w-3" />
-                                <span>指定 AI 补位</span>
+                                <span>{isEn ? 'Assign AI' : '指定 AI 补位'}</span>
                               </button>
                             )}
                           </div>
@@ -787,10 +889,14 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
               <div className="rounded-xl border border-[#c99c4a]/35 bg-[#10221c]/80 p-3.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-display text-xs font-bold text-[#f5dfab]">
-                    本局规则摘要：{snapshot.config.playerCount}人 · {LENGTH_LABELS[snapshot.config.lengthMode]} ({roundCount}轮) · {deckSize}张牌
+                    {isEn
+                      ? `Match Rules: ${snapshot.config.playerCount}P · ${LENGTH_LABELS[snapshot.config.lengthMode].en} (${roundCount}R) · ${deckSize} cards`
+                      : `本局规则摘要：${snapshot.config.playerCount}人 · ${LENGTH_LABELS[snapshot.config.lengthMode].zh} (${roundCount}轮) · ${deckSize}张牌`}
                   </span>
                   {!isHost && (
-                    <span className="text-[11px] text-[#b9a682]">由房主实时同步配置</span>
+                    <span className="text-[11px] text-[#b9a682]">
+                      {isEn ? 'Synced live by host' : '由房主实时同步配置'}
+                    </span>
                   )}
                 </div>
 
@@ -798,7 +904,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     {/* Length mode */}
                     <select
-                      aria-label="联机局数模式"
+                      aria-label={isEn ? 'Online match length' : '联机局数模式'}
                       value={snapshot.config.lengthMode}
                       onChange={(e) =>
                         onUpdateRoomConfig({
@@ -811,7 +917,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                       {(['standard', 'amigoTournament', 'special6', 'first5', 'first7'] as const).map(
                         (m) => (
                           <option key={m} value={m}>
-                            {LENGTH_LABELS[m]}
+                            {LENGTH_LABELS[m][lang]}
                           </option>
                         ),
                       )}
@@ -819,7 +925,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
 
                     {/* Bidding visibility */}
                     <select
-                      aria-label="联机叫分模式"
+                      aria-label={isEn ? 'Online bidding visibility' : '联机叫分模式'}
                       value={snapshot.config.biddingVisibility}
                       onChange={(e) =>
                         onUpdateRoomConfig({
@@ -831,14 +937,14 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     >
                       {(['open', 'hidden', 'secret'] as const).map((v) => (
                         <option key={v} value={v}>
-                          {BID_VISIBILITY_LABELS[v]}
+                          {BID_VISIBILITY_LABELS[v][lang]}
                         </option>
                       ))}
                     </select>
 
                     {/* Even-bid restriction */}
                     <select
-                      aria-label="联机禁平规则"
+                      aria-label={isEn ? 'Online bid restriction' : '联机禁平规则'}
                       value={snapshot.config.evenBidRestriction}
                       onChange={(e) =>
                         onUpdateRoomConfig({
@@ -850,7 +956,7 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                     >
                       {(['none', 'plusMinus1', 'canadian'] as const).map((r) => (
                         <option key={r} value={r}>
-                          {EVEN_BID_LABELS[r]}
+                          {EVEN_BID_LABELS[r][lang]}
                         </option>
                       ))}
                     </select>
@@ -869,7 +975,9 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                           : 'border-[#c99c4a]/35 bg-[#18110b] text-[#cbb894]'
                       }`}
                     >
-                      预见首轮 {snapshot.config.foresightRound1 ? '开' : '关'}
+                      {isEn
+                        ? `Foresight R1 ${snapshot.config.foresightRound1 ? 'On' : 'Off'}`
+                        : `预见首轮 ${snapshot.config.foresightRound1 ? '开' : '关'}`}
                     </button>
 
                     <button
@@ -888,25 +996,29 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                       }`}
                     >
                       <Sparkles className="h-3 w-3" />
-                      <span>25周年特殊牌 {snapshot.config.enableAnniversaryCards ? '开' : '关'}</span>
+                      <span>
+                        {isEn
+                          ? `25th Specials ${snapshot.config.enableAnniversaryCards ? 'On' : 'Off'}`
+                          : `25周年特殊牌 ${snapshot.config.enableAnniversaryCards ? '开' : '关'}`}
+                      </span>
                     </button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
                     <span className="rounded-md border border-[#c99c4a]/35 bg-[#18110b] px-2 py-0.5 text-[#f5dfab]">
-                      {BID_VISIBILITY_LABELS[snapshot.config.biddingVisibility]}
+                      {BID_VISIBILITY_LABELS[snapshot.config.biddingVisibility][lang]}
                     </span>
                     <span className="rounded-md border border-[#c99c4a]/35 bg-[#18110b] px-2 py-0.5 text-[#f5dfab]">
-                      {EVEN_BID_LABELS[snapshot.config.evenBidRestriction]}
+                      {EVEN_BID_LABELS[snapshot.config.evenBidRestriction][lang]}
                     </span>
                     {snapshot.config.foresightRound1 && (
                       <span className="rounded-md border border-[#e2be76]/60 bg-[#362611] px-2 py-0.5 text-[#fff4d4]">
-                        预见首轮
+                        {isEn ? 'Foresight R1' : '预见首轮'}
                       </span>
                     )}
                     {snapshot.config.enableAnniversaryCards && (
                       <span className="rounded-md border border-[#e2be76]/60 bg-[#362611] px-2 py-0.5 text-[#fff4d4]">
-                        25周年 7 特殊牌
+                        {isEn ? '25th 7 Specials' : '25周年 7 特殊牌'}
                       </span>
                     )}
                   </div>
@@ -925,14 +1037,20 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/50 bg-rose-950/60 px-4 py-2 text-xs font-bold text-rose-100 transition-colors hover:bg-rose-900"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>{isHost ? '解散房间' : '退出房间'}</span>
+              <span>
+                {isHost
+                  ? isEn ? 'Close Room' : '解散房间'
+                  : isEn ? 'Leave Room' : '退出房间'}
+              </span>
             </button>
 
             {snapshot.status === 'waiting' && (
               isHost ? (
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="text-xs text-[#cbb894]">
-                    真人已准备 {readyHumanCount}/{humanSeats.length}
+                    {isEn
+                      ? `Humans ready ${readyHumanCount}/${humanSeats.length}`
+                      : `真人已准备 ${readyHumanCount}/${humanSeats.length}`}
                   </span>
                   <button
                     type="button"
@@ -946,7 +1064,9 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                   >
                     <Play className="h-4 w-4 fill-current" />
                     <span>
-                      {emptySeatCount > 0 ? '补齐 AI 并立即开局' : '全员发牌开局'}
+                      {emptySeatCount > 0
+                        ? isEn ? 'Fill AI & Start Match' : '补齐 AI 并立即开局'
+                        : isEn ? 'Deal & Start Match' : '全员发牌开局'}
                     </span>
                   </button>
                 </div>
@@ -970,7 +1090,11 @@ export const MultiplayerLobbyModal: React.FC<MultiplayerLobbyModalProps> = ({
                   }
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>{localSeat?.ready ? '已准备（点击取消）' : '点击准备就绪'}</span>
+                  <span>
+                    {localSeat?.ready
+                      ? isEn ? 'Ready (Click to Cancel)' : '已准备（点击取消）'
+                      : isEn ? 'Ready Up' : '点击准备就绪'}
+                  </span>
                 </button>
               )
             )}

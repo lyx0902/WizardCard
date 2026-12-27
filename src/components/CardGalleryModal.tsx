@@ -20,6 +20,7 @@ import {
   type Suit,
 } from '../engine/types';
 import { SPECIAL_CARD_META } from '../engine/deck';
+import { getSpecialCardInfo, getSuitName, useLanguage, type Language } from '../i18n';
 import { PlayingCard } from './PlayingCard';
 import { SpecialCrest, SuitCrest } from './SuitCrest';
 
@@ -43,9 +44,12 @@ interface GalleryEntry {
   card?: Card;
   faceDown?: boolean;
   titleZh: string;
+  titleEn: string;
   subtitleEn: string;
   badgeText: string;
+  badgeTextEn: string;
   ruleZh: string;
+  ruleEn: string;
   originalImgSrc?: string;
 }
 
@@ -60,10 +64,14 @@ function buildAllGalleryEntries(): GalleryEntry[] {
       sectionId: 'coreSpecial',
       card: { id: `gallery-wiz-${suit}`, kind: 'wizard', variant: suit },
       titleZh: `巫师 · ${meta.raceZh}`,
+      titleEn: `Wizard · ${meta.raceEn}`,
       subtitleEn: `Wizard (Zauberer · ${meta.raceEn})`,
       badgeText: 'Z / W',
+      badgeTextEn: 'Z / W',
       ruleZh:
         '最高阶核心牌之一，可无视跟花限制于任意时机打出。压倒一切数字牌与王牌；若同墩出现多张巫师，最先打出者赢得该墩。',
+      ruleEn:
+        'Top-tier core card playable at any time regardless of led suit. Beats all number and trump cards; if multiple Wizards appear in a trick, the first played wins.',
       originalImgSrc: `./assets/original/wizard-${suit}.webp`,
     });
   }
@@ -75,31 +83,44 @@ function buildAllGalleryEntries(): GalleryEntry[] {
       sectionId: 'coreSpecial',
       card: { id: `gallery-jes-${suit}`, kind: 'jester', variant: suit },
       titleZh: `小丑 · ${meta.raceZh}`,
+      titleEn: `Jester · ${meta.raceEn}`,
       subtitleEn: `Jester (Narr · ${meta.raceEn})`,
       badgeText: 'N / J',
+      badgeTextEn: 'N / J',
       ruleZh:
         '零力弃墩牌，可于任意时机打出且不设定领出花色。通常必输；唯有整墩全部为小丑时，最先打出小丑者赢得该墩。',
+      ruleEn:
+        'Zero-power discard playable at any time without setting a led suit. Almost always loses — unless every card in the trick is a Jester, in which case the first Jester wins.',
       originalImgSrc: `./assets/original/jester-${suit}.webp`,
     });
   }
 
-  // 2. All 52 Suit Number Cards (Blue Humans, Green Elves, Red Dwarves, Yellow Giants)
+  // 2. All 52 Suit Number Cards
   for (const suit of SUITS) {
     const meta = SUIT_META[suit];
+    const suitEn = getSuitName(suit, 'en');
     for (let rank = 1; rank <= 13; rank += 1) {
       entries.push({
         key: `num-${suit}-${rank}`,
         sectionId: suit,
         card: { id: `gallery-num-${suit}-${rank}`, kind: 'number', suit, rank },
         titleZh: `${meta.nameZh} ${rank}`,
+        titleEn: `${suitEn} ${rank}`,
         subtitleEn: `${meta.raceEn} · Rank ${rank}`,
         badgeText: `${rank}`,
+        badgeTextEn: `${rank}`,
         ruleZh:
           rank >= 11
             ? `${meta.raceZh}阵营高阶主力牌（${rank} 点）。当${meta.nameZh}为王牌或领出花色时拥有极强控墩能力。`
             : rank <= 3
               ? `${meta.raceZh}阵营低点数牌（${rank} 点）。在零墩或控墩局中常用于安全垫牌躲避意外赢墩。`
               : `${meta.raceZh}阵营标准花色牌（${rank} 点）。跟花时须优先打出与领出花色相同的手牌，点数大者胜出。`,
+        ruleEn:
+          rank >= 11
+            ? `High-rank ${meta.raceEn} card (${rank}). Strong trick-winning anchor when ${suitEn} is trump or led.`
+            : rank <= 3
+              ? `Low-rank ${meta.raceEn} card (${rank}). Ideal for ducking tricks cleanly in zero-bid or precision rounds.`
+              : `Mid-rank ${meta.raceEn} card (${rank}). Must follow led suit when holding it; highest card of trump or led suit wins.`,
         originalImgSrc: `./assets/original/num-${suit}-${rank}.webp`,
       });
     }
@@ -111,23 +132,31 @@ function buildAllGalleryEntries(): GalleryEntry[] {
     sectionId: 'anniversary',
     faceDown: true,
     titleZh: 'AMIGO 经典原版卡背',
+    titleEn: 'AMIGO Classic Card Back',
     subtitleEn: 'Original Cracked-Stone Back',
     badgeText: '卡背',
+    badgeTextEn: 'Back',
     ruleZh:
       '1996 AMIGO 原版暗黑裂纹熔岩底纹卡背，镌刻金色 Wizard 标识与四族符文，在对手暗牌与首轮预见盲牌时展示。',
+    ruleEn:
+      '1996 AMIGO original dark cracked-stone lava card back with gilded Wizard insignia and four-realm runes, shown for hidden hands and Foresight blind cards.',
     originalImgSrc: './assets/original/card-back.webp',
   });
 
   for (const kind of ALL_SPECIAL_CARDS) {
     const meta = SPECIAL_CARD_META[kind];
+    const enInfo = getSpecialCardInfo(kind, 'en');
     entries.push({
       key: `spc-${kind}`,
       sectionId: 'anniversary',
       card: { id: `gallery-spc-${kind}`, kind: 'special', special: kind },
       titleZh: `${meta.nameZh}（25周年）`,
+      titleEn: `${enInfo.name} (25th)`,
       subtitleEn: `${meta.nameEn} · 25th Anniversary`,
       badgeText: meta.badge,
+      badgeTextEn: enInfo.badge,
       ruleZh: meta.shortRuleZh,
+      ruleEn: enInfo.detailedRule,
     });
   }
 
@@ -136,37 +165,53 @@ function buildAllGalleryEntries(): GalleryEntry[] {
 
 const SECTION_META: Record<
   Exclude<GalleryCategory, 'all'>,
-  { titleZh: string; subtitleZh: string; suit?: Suit }
+  { titleZh: string; titleEn: string; subtitleZh: string; subtitleEn: string; suit?: Suit }
 > = {
   coreSpecial: {
     titleZh: '核心特殊牌 · 4 张原版巫师 (Z) 与 4 张原版小丑 (N)',
+    titleEn: 'Core Specials · 4 Original Wizards (Z) & 4 Jesters (N)',
     subtitleZh: 'AMIGO 原版四族独立绘制，每张巫师与小丑皆为不同角色原画',
+    subtitleEn: 'Unique Franz Vohwinkel artwork across all four fantasy realms',
   },
   blue: {
     titleZh: '蓝 · 人类（Humans · 1–13）',
+    titleEn: 'Blue · Humans (1–13)',
     subtitleZh: '圣杯与人类王国阵营全套 13 张原版卡面',
+    subtitleEn: 'Complete 13-card Human realm suit (Chalice crest)',
     suit: 'blue',
   },
   green: {
     titleZh: '绿 · 精灵（Elves · 1–13）',
+    titleEn: 'Green · Elves (1–13)',
     subtitleZh: '银叶与森林精灵阵营全套 13 张原版卡面',
+    subtitleEn: 'Complete 13-card Elven realm suit (Leaf crest)',
     suit: 'green',
   },
   red: {
     titleZh: '红 · 矮人（Dwarves · 1–13）',
+    titleEn: 'Red · Dwarves (1–13)',
     subtitleZh: '战斧与熔炉矮人阵营全套 13 张原版卡面',
+    subtitleEn: 'Complete 13-card Dwarven realm suit (Axe crest)',
     suit: 'red',
   },
   yellow: {
     titleZh: '黄 · 巨人（Giants · 1–13）',
+    titleEn: 'Yellow · Giants (1–13)',
     subtitleZh: '战锤与山岭巨人阵营全套 13 张原版卡面',
+    subtitleEn: 'Complete 13-card Giant realm suit (Hammer crest)',
     suit: 'yellow',
   },
   anniversary: {
     titleZh: '原版卡背 & 25 周年纪念扩展（7 张秘法特殊牌）',
+    titleEn: 'Classic Card Back & 25th Anniversary Expansion (7 Specials)',
     subtitleZh: 'AMIGO 经典裂纹熔岩卡背与 25 周年扩展全套特殊牌',
+    subtitleEn: 'AMIGO cracked-stone card back plus all 7 25th Anniversary special cards',
   },
 };
+
+function entryTitle(entry: GalleryEntry, lang: Language): string {
+  return lang === 'en' ? entry.titleEn : entry.titleZh;
+}
 
 const SECTION_ORDER: ReadonlyArray<Exclude<GalleryCategory, 'all'>> = [
   'coreSpecial',
@@ -181,6 +226,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { lang, isEn } = useLanguage();
   const [category, setCategory] = useState<GalleryCategory>('all');
   const [previewStyle, setPreviewStyle] = useState<CardStyle>('original');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -265,13 +311,13 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
     count: number;
     suit?: Suit;
   }> = [
-    { id: 'all', label: '全部卡牌', count: allEntries.length },
-    { id: 'coreSpecial', label: '巫师与小丑', count: 8 },
-    { id: 'blue', label: '蓝 · 人类', count: 13, suit: 'blue' },
-    { id: 'green', label: '绿 · 精灵', count: 13, suit: 'green' },
-    { id: 'red', label: '红 · 矮人', count: 13, suit: 'red' },
-    { id: 'yellow', label: '黄 · 巨人', count: 13, suit: 'yellow' },
-    { id: 'anniversary', label: '卡背与25周年', count: 8 },
+    { id: 'all', label: isEn ? 'All Cards' : '全部卡牌', count: allEntries.length },
+    { id: 'coreSpecial', label: isEn ? 'Wizards & Jesters' : '巫师与小丑', count: 8 },
+    { id: 'blue', label: getSuitName('blue', lang), count: 13, suit: 'blue' },
+    { id: 'green', label: getSuitName('green', lang), count: 13, suit: 'green' },
+    { id: 'red', label: getSuitName('red', lang), count: 13, suit: 'red' },
+    { id: 'yellow', label: getSuitName('yellow', lang), count: 13, suit: 'yellow' },
+    { id: 'anniversary', label: isEn ? 'Back & 25th' : '卡背与25周年', count: 8 },
   ];
 
   return (
@@ -279,7 +325,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="原版卡牌图鉴"
+      aria-label={isEn ? 'Collector Card Gallery' : '原版卡牌图鉴'}
       onClick={() => {
         if (selectedKey !== null) {
           setSelectedKey(null);
@@ -300,10 +346,12 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
             </span>
             <div>
               <h2 className="font-display text-lg font-bold tracking-wide text-[#f7e5b7]">
-                卡牌图鉴 · AMIGO 原版全套卡面
+                {isEn ? 'Card Gallery · AMIGO Original Deck' : '卡牌图鉴 · AMIGO 原版全套卡面'}
               </h2>
               <p className="text-xs text-[#cbb894]">
-                完整收录 60 张 Franz Vohwinkel 原版实绘卡面、原版卡背与 7 张 25 周年纪念牌（点击任意卡牌可高清放大翻页）
+                {isEn
+                  ? 'All 60 Franz Vohwinkel 1996 originals, classic card back & 7 25th Anniversary specials (tap any card to zoom)'
+                  : '完整收录 60 张 Franz Vohwinkel 原版实绘卡面、原版卡背与 7 张 25 周年纪念牌（点击任意卡牌可高清放大翻页）'}
               </p>
             </div>
           </div>
@@ -313,9 +361,9 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
             <div className="flex items-center rounded-lg border border-[#c99c4a]/40 bg-[#110b07] p-0.5 text-[11px]">
               {(
                 [
-                  { id: 'original', label: '原版 AMIGO', icon: Crown },
-                  { id: 'illustrated', label: '典藏重绘', icon: Palette },
-                  { id: 'bgaClassic', label: 'BGA 极清', icon: LayoutGrid },
+                  { id: 'original', label: isEn ? 'AMIGO Orig' : '原版 AMIGO', icon: Crown },
+                  { id: 'illustrated', label: isEn ? 'Grimoire' : '典藏重绘', icon: Palette },
+                  { id: 'bgaClassic', label: isEn ? 'BGA Pro' : 'BGA 极清', icon: LayoutGrid },
                 ] as const
               ).map((opt) => {
                 const Icon = opt.icon;
@@ -341,7 +389,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="关闭卡牌图鉴"
+              aria-label={isEn ? 'Close card gallery' : '关闭卡牌图鉴'}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#c99c4a]/45 bg-[#22170f] text-[#e2be76] transition-colors hover:border-[#f5dfab] hover:bg-[#332216]"
             >
               <X className="h-4 w-4" />
@@ -405,11 +453,11 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                       <Wand2 className="h-4 w-4 text-[#c084fc]" />
                     )}
                     <h3 className="font-display text-sm font-bold text-[#f5dfab]">
-                      {meta.titleZh}
+                      {isEn ? meta.titleEn : meta.titleZh}
                     </h3>
                   </div>
                   <span className="text-[11px] text-[#b9c7bf]">
-                    {meta.subtitleZh}
+                    {isEn ? meta.subtitleEn : meta.subtitleZh}
                   </span>
                 </div>
 
@@ -436,7 +484,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                         </span>
                       </div>
                       <span className="w-full truncate text-center text-[11px] font-semibold text-[#eee2c6] group-hover:text-[#fff6dc]">
-                        {entry.titleZh}
+                        {entryTitle(entry, lang)}
                       </span>
                     </button>
                   ))}
@@ -460,7 +508,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedKey(null)}
-                aria-label="退出放大预览"
+                aria-label={isEn ? 'Exit zoom preview' : '退出放大预览'}
                 className="absolute top-3 right-3 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#c99c4a]/45 bg-[#1b120c] text-[#e2be76] hover:border-[#f5dfab] hover:bg-[#2d1e14]"
               >
                 <X className="h-4 w-4" />
@@ -472,7 +520,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                   <div className="h-[312px] w-[190px] overflow-hidden rounded-[12px] bg-[#181410] ring-2 ring-[#e2be76]/80 shadow-[0_14px_34px_rgba(0,0,0,0.72)]">
                     <img
                       src={selectedEntry.originalImgSrc}
-                      alt={selectedEntry.titleZh}
+                      alt={entryTitle(selectedEntry, lang)}
                       draggable={false}
                       className="h-full w-full object-fill"
                     />
@@ -507,7 +555,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                         <SpecialCrest kind={selectedEntry.card.special} size={18} />
                       )}
                       <h3 className="font-display text-xl font-bold text-[#f7e5b7]">
-                        {selectedEntry.titleZh}
+                        {entryTitle(selectedEntry, lang)}
                       </h3>
                     </div>
                     <p className="mt-0.5 text-xs font-medium text-[#cbb894]">
@@ -517,17 +565,18 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
 
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md border border-[#e2be76]/55 bg-[#35240e] px-2 py-0.5 font-mono-num text-xs font-bold text-[#fde68a]">
-                      角标：{selectedEntry.badgeText}
+                      {isEn ? 'Index: ' : '角标：'}
+                      {isEn ? selectedEntry.badgeTextEn : selectedEntry.badgeText}
                     </span>
                     <span className="rounded-md border border-[#c99c4a]/35 bg-[#122b23] px-2 py-0.5 text-xs font-semibold text-[#c9e6d8]">
                       {selectedEntry.sectionId === 'anniversary' && !selectedEntry.faceDown
-                        ? '25 周年纪念扩展'
-                        : 'AMIGO 1996 原版'}
+                        ? isEn ? '25th Anniversary' : '25 周年纪念扩展'
+                        : isEn ? 'AMIGO 1996 Original' : 'AMIGO 1996 原版'}
                     </span>
                   </div>
 
                   <div className="rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/85 p-3.5 text-xs leading-relaxed text-[#eadfc6]">
-                    {selectedEntry.ruleZh}
+                    {isEn ? selectedEntry.ruleEn : selectedEntry.ruleZh}
                   </div>
                 </div>
 
@@ -544,7 +593,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                     className="inline-flex items-center gap-1 rounded-lg border border-[#c99c4a]/45 bg-[#20150d] px-3 py-1.5 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#312115]"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    <span>上一张</span>
+                    <span>{isEn ? 'Prev' : '上一张'}</span>
                   </button>
 
                   <span className="font-mono-num text-xs font-semibold text-[#cbb894]">
@@ -560,7 +609,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-[#c99c4a]/45 bg-[#20150d] px-3 py-1.5 text-xs font-semibold text-[#f5dfab] transition-colors hover:border-[#f5dfab] hover:bg-[#312115]"
                   >
-                    <span>下一张</span>
+                    <span>{isEn ? 'Next' : '下一张'}</span>
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
