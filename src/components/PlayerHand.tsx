@@ -119,18 +119,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       : useMediumCards
         ? 'md'
         : 'lg';
-  const cardW =
-    cardSize === 'sm'
-      ? state.config.cardStyle === 'original'
-        ? 60
-        : 64
-      : cardSize === 'md'
-        ? state.config.cardStyle === 'original'
-          ? 80
-          : 84
-        : state.config.cardStyle === 'original'
-          ? 98
-          : 104;
+  const cardW = cardSize === 'sm' ? 60 : cardSize === 'md' ? 80 : 98;
 
   const availableWidth = Math.max(
     260,
@@ -378,7 +367,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                     card={card}
                     faceDown={renderFaceDown}
                     size={cardSize}
-                    styleMode={state.config.cardStyle}
                     playable={isLegal}
                     disabled={isDisabled}
                     disabledReason={disabledReason}

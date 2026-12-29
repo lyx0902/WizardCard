@@ -693,15 +693,6 @@ export function useWizardGame() {
     [persistProfilePatch],
   );
 
-  const handleToggleCardStyle = useCallback(() => {
-    soundEngine.playClick();
-    updateLiveConfig((c) => {
-      const order: Array<GameConfig['cardStyle']> = ['original', 'illustrated', 'bgaClassic'];
-      const nextIdx = (order.indexOf(c.cardStyle) + 1) % order.length;
-      return { ...c, cardStyle: order[nextIdx] };
-    });
-  }, [updateLiveConfig]);
-
   const handleCycleAiSpeed = useCallback(() => {
     soundEngine.playClick();
     updateLiveConfig((c) => {
@@ -1277,7 +1268,6 @@ export function useWizardGame() {
     handleResumeGame,
     handleDiscardSavedGame,
     handleBackToLobby,
-    handleToggleCardStyle,
     handleCycleAiSpeed,
     handleToggleAiThoughts,
     handleChooseTrump,

@@ -353,7 +353,6 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
               <PlayingCard
                 card={state.trumpCard}
                 size={viewportH < 760 ? 'xs' : 'sm'}
-                styleMode={state.config.cardStyle}
                 isTrump={trumpCardIsSuitNumber}
               />
             </div>
@@ -748,7 +747,6 @@ export const TrickArea: React.FC<TrickAreaProps> = ({
                     card={play.card}
                     options={play.options}
                     size={trickCardSize}
-                    styleMode={state.config.cardStyle}
                     isTrump={isPlayTrump(play, state)}
                     isWinning={isWinningPlay}
                   />

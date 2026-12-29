@@ -498,7 +498,6 @@ export const RulesCodexModal: React.FC<RulesCodexModalProps> = ({
                     <PlayingCard
                       card={DEMO_WIZARD_CARD}
                       size="md"
-                      styleMode="original"
                       className="shrink-0"
                     />
                     <div className="space-y-1">
@@ -526,7 +525,6 @@ export const RulesCodexModal: React.FC<RulesCodexModalProps> = ({
                     <PlayingCard
                       card={DEMO_JESTER_CARD}
                       size="md"
-                      styleMode="original"
                       className="shrink-0"
                     />
                     <div className="space-y-1">
@@ -571,7 +569,6 @@ export const RulesCodexModal: React.FC<RulesCodexModalProps> = ({
                         <PlayingCard
                           card={DEMO_SPECIAL_CARDS[kind]}
                           size="md"
-                          styleMode="illustrated"
                           className="shrink-0"
                         />
                         <div className="min-w-0 flex-1 space-y-1">

@@ -12,7 +12,6 @@ import {
   History,
   Languages,
   Layers,
-  LayoutGrid,
   Lock,
   Play,
   RotateCcw,
@@ -1350,52 +1349,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
 
               {/* 5. Tabletop Experience Preferences */}
-              <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/80 p-3.5 sm:grid-cols-3">
-                {/* Card Style */}
-                <div>
-                  <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#cbb894]">
-                    <LayoutGrid className="h-3.5 w-3.5 text-[#e2be76]" />
-                    <span>{isEn ? 'Card Style' : '牌面风格'}</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(
-                      [
-                        {
-                          id: 'original',
-                          label: isEn ? 'Original' : '原版',
-                          title: isEn ? 'AMIGO 1996 original 60 illustrated cards' : 'AMIGO 1996 原版 60 张实绘牌面',
-                        },
-                        {
-                          id: 'illustrated',
-                          label: isEn ? 'Grimoire' : '典藏',
-                          title: isEn ? 'Fantasy Grimoire redraw' : '奇幻绘本重绘牌面',
-                        },
-                        {
-                          id: 'bgaClassic',
-                          label: isEn ? 'BGA Pro' : '极清',
-                          title: isEn ? 'High-contrast BGA competitive style' : 'BGA 高对比竞技牌面',
-                        },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        title={opt.title}
-                        onClick={() =>
-                          onChangeConfig({ ...config, cardStyle: opt.id })
-                        }
-                        className={`rounded-lg border px-1.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                          config.cardStyle === opt.id
-                            ? 'border-[#f5dfab] bg-[#362611] text-[#fff4d4]'
-                            : 'border-[#c99c4a]/30 bg-[#1a110b] text-[#cbb894] hover:border-[#c99c4a]/65'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#c99c4a]/30 bg-[#120c08]/80 p-3.5 sm:grid-cols-2">
                 {/* AI Speed */}
                 <div>
                   <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#cbb894]">

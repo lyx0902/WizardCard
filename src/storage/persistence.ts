@@ -176,11 +176,8 @@ function normalizeSavedConfig(raw: unknown): GameConfig | undefined {
       )
     : [...DEFAULT_GAME_CONFIG.enabledSpecialCards];
 
-  const rawStyle = candidate.cardStyle;
-  const cardStyle =
-    rawStyle === 'original' || rawStyle === 'illustrated' || rawStyle === 'bgaClassic'
-      ? rawStyle
-      : DEFAULT_GAME_CONFIG.cardStyle;
+  // Legacy profiles that saved 'illustrated' or 'bgaClassic' seamlessly migrate to 'original'
+  const cardStyle: GameConfig['cardStyle'] = 'original';
 
   return {
     ...DEFAULT_GAME_CONFIG,

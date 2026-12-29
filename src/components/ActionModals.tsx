@@ -12,7 +12,6 @@ import {
   SUITS,
   type Card,
   type CardPlayOptions,
-  type CardStyle,
   type GameState,
   type Suit,
 } from '../engine/types';
@@ -70,7 +69,6 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
     (localPlayerId ? state.players.find((p) => p.id === localPlayerId) : undefined) ??
     state.players.find((p) => p.isHuman);
   const blindSelf = isForesightRoundActive(state);
-  const cardStyle = state.config.cardStyle;
 
   const sortedHand = useMemo(
     () => sortHand(human?.hand ?? [], null),
@@ -152,7 +150,6 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
                 <PlayingCard
                   card={state.trumpCard}
                   size="md"
-                  styleMode={cardStyle}
                 />
                 <div className="text-left">
                   <div className="text-xs font-semibold text-[#cbb894]">
@@ -179,7 +176,6 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
                   <PlayingCard
                     card={state.werewolfSwappedCard}
                     size="md"
-                    styleMode={cardStyle}
                     isWinning
                   />
                   <div className="text-left">
@@ -225,7 +221,6 @@ export const TrumpChoiceModal: React.FC<TrumpChoiceModalProps> = ({
                   card={card}
                   faceDown={blindSelf}
                   size="sm"
-                  styleMode={cardStyle}
                 />
               ))}
             </div>
@@ -300,7 +295,6 @@ export interface SpecialPlayOptionModalProps {
   card: Card | null;
   trumpSuit?: Suit | null;
   ledSuit?: Suit | null;
-  cardStyle?: CardStyle;
   onConfirm: (options: CardPlayOptions) => void;
   onCancel: () => void;
 }
@@ -309,7 +303,6 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
   card,
   trumpSuit = null,
   ledSuit = null,
-  cardStyle = 'original',
   onConfirm,
   onCancel,
 }) => {
@@ -377,7 +370,6 @@ export const SpecialPlayOptionModal: React.FC<SpecialPlayOptionModalProps> = ({
             <PlayingCard
               card={card}
               size="lg"
-              styleMode={cardStyle}
               className="shrink-0"
             />
             <div className="space-y-2 text-center sm:text-left">
@@ -684,7 +676,6 @@ export const CloudAdjustModal: React.FC<CloudAdjustModalProps> = ({
                     key={card.id}
                     card={card}
                     size="sm"
-                    styleMode={state.config.cardStyle}
                     isTrump={
                       state.trumpSuit !== null &&
                       card.kind === 'number' &&

@@ -385,7 +385,6 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                             card={play.card}
                             options={play.options}
                             size="xs"
-                            styleMode={state.config.cardStyle}
                             isTrump={isTrickPlayTrump(play, state)}
                             isWinning={isWinner}
                           />

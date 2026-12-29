@@ -2,10 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Crown,
   Layers,
-  LayoutGrid,
-  Palette,
   Sparkles,
   Wand2,
   X,
@@ -16,7 +13,6 @@ import {
   SUITS,
   SUIT_META,
   type Card,
-  type CardStyle,
   type Suit,
 } from '../engine/types';
 import { SPECIAL_CARD_META } from '../engine/deck';
@@ -228,7 +224,6 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
 }) => {
   const { lang, isEn } = useLanguage();
   const [category, setCategory] = useState<GalleryCategory>('all');
-  const [previewStyle, setPreviewStyle] = useState<CardStyle>('original');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const allEntries = useMemo(() => buildAllGalleryEntries(), []);
@@ -357,35 +352,6 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Style Preview Switcher inside Gallery (Defaults to AMIGO Original) */}
-            <div className="flex items-center rounded-lg border border-[#c99c4a]/40 bg-[#110b07] p-0.5 text-[11px]">
-              {(
-                [
-                  { id: 'original', label: isEn ? 'AMIGO Orig' : '原版 AMIGO', icon: Crown },
-                  { id: 'illustrated', label: isEn ? 'Grimoire' : '典藏重绘', icon: Palette },
-                  { id: 'bgaClassic', label: isEn ? 'BGA Pro' : 'BGA 极清', icon: LayoutGrid },
-                ] as const
-              ).map((opt) => {
-                const Icon = opt.icon;
-                const active = previewStyle === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setPreviewStyle(opt.id)}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                      active
-                        ? 'bg-[#3b2912] text-[#fff2cc] shadow-sm'
-                        : 'text-[#bfa984] hover:text-[#f5dfab]'
-                    }`}
-                  >
-                    <Icon className="h-3 w-3" />
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
             <button
               type="button"
               onClick={onClose}
@@ -473,7 +439,6 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                         <PlayingCard
                           card={entry.card}
                           faceDown={entry.faceDown}
-                          styleMode={previewStyle}
                           size="md"
                         />
                         <span
@@ -516,7 +481,7 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
 
               {/* Native-Resolution Enlarged Card Showcase */}
               <div className="flex shrink-0 flex-col items-center justify-center rounded-xl border border-[#c99c4a]/35 bg-[#0b231d]/90 p-4 shadow-inner">
-                {previewStyle === 'original' && selectedEntry.originalImgSrc ? (
+                {selectedEntry.originalImgSrc ? (
                   <div className="h-[312px] w-[190px] overflow-hidden rounded-[12px] bg-[#181410] ring-2 ring-[#e2be76]/80 shadow-[0_14px_34px_rgba(0,0,0,0.72)]">
                     <img
                       src={selectedEntry.originalImgSrc}
@@ -530,7 +495,6 @@ export const CardGalleryModal: React.FC<CardGalleryModalProps> = ({
                     <PlayingCard
                       card={selectedEntry.card}
                       faceDown={selectedEntry.faceDown}
-                      styleMode={previewStyle}
                       size="xl"
                     />
                   </div>

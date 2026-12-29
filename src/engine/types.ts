@@ -153,7 +153,7 @@ export type EvenBidRestriction =
   | 'plusMinus1' // BGA +/-1 ("Not Equal" / Hook rule): dealer's bid cannot make total == tricks
   | 'canadian';  // Official Canadian Rule: only clear 1st-place dealer is restricted, and 0 is always legal
 
-export type CardStyle = 'original' | 'illustrated' | 'bgaClassic';
+export type CardStyle = 'original';
 
 export interface GameConfig {
   playerCount: 3 | 4 | 5 | 6;

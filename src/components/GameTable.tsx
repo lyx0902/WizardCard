@@ -16,11 +16,9 @@ import {
   History,
   Languages,
   Layers,
-  LayoutGrid,
   Lock,
   MessageCircle,
   MoreHorizontal,
-  Palette,
   PanelRightClose,
   PanelRightOpen,
   Sparkles,
@@ -96,7 +94,6 @@ export interface GameTableProps {
   onOpenRulesCodex: () => void;
   onToggleUiTheme: () => void;
   onToggleLanguage: () => void;
-  onToggleCardStyle: () => void;
   onCycleAiSpeed: () => void;
   onToggleAiThoughts: () => void;
   onToggleSound: () => void;
@@ -211,7 +208,6 @@ export const GameTable: React.FC<GameTableProps> = ({
   onOpenRulesCodex,
   onToggleUiTheme,
   onToggleLanguage,
-  onToggleCardStyle,
   onCycleAiSpeed,
   onToggleAiThoughts,
   onToggleSound,
@@ -844,29 +840,6 @@ export const GameTable: React.FC<GameTableProps> = ({
 
                   <button
                     type="button"
-                    onClick={onToggleCardStyle}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#1b130d] px-2.5 py-2 text-[11px] font-semibold text-[#e5d7b8]"
-                  >
-                    {state.config.cardStyle === 'original' ? (
-                      <>
-                        <Crown className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
-                        <span className="truncate">{isEn ? 'Cards: Orig' : '牌面: 原版'}</span>
-                      </>
-                    ) : state.config.cardStyle === 'illustrated' ? (
-                      <>
-                        <Palette className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-                        <span className="truncate">{isEn ? 'Cards: Art' : '牌面: 典藏'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-                        <span className="truncate">{isEn ? 'Cards: BGA' : '牌面: 极清'}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={onCycleAiSpeed}
                     className="flex items-center gap-1.5 rounded-lg border border-[#c99c4a]/30 bg-[#1b130d] px-2.5 py-2 text-[11px] font-semibold text-[#e5d7b8]"
                   >
@@ -1126,30 +1099,6 @@ export const GameTable: React.FC<GameTableProps> = ({
               <>
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
                 <span>{isEn ? 'Emerald' : '翡翠'}</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleCardStyle}
-            title={isEn ? 'Switch Card Style (AMIGO Original / Grimoire / BGA Pro)' : '切换牌面风格（原版 AMIGO / 典藏重绘 / BGA 极清）'}
-            className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 rounded-md border border-[#c99c4a]/30 bg-[#1b130d] px-2 py-1 text-[11px] font-medium text-[#e5d7b8] transition-colors hover:border-[#e2be76] hover:bg-[#291d14]"
-          >
-            {state.config.cardStyle === 'original' ? (
-              <>
-                <Crown className="h-3.5 w-3.5 shrink-0 text-[#fde68a]" />
-                <span>{isEn ? 'Orig' : '原版'}</span>
-              </>
-            ) : state.config.cardStyle === 'illustrated' ? (
-              <>
-                <Palette className="h-3.5 w-3.5 shrink-0 text-[#e2be76]" />
-                <span>{isEn ? 'Art' : '典藏'}</span>
-              </>
-            ) : (
-              <>
-                <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-                <span>{isEn ? 'BGA' : '极清'}</span>
               </>
             )}
           </button>
@@ -1419,7 +1368,6 @@ export const GameTable: React.FC<GameTableProps> = ({
                       <PlayingCard
                         card={state.trumpCard}
                         size="md"
-                        styleMode={state.config.cardStyle}
                         isTrump={trumpCardIsSuitNumber}
                       />
                     ) : (

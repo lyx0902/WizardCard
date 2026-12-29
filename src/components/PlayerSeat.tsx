@@ -229,7 +229,6 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
       <PlayingCard
         card={foresightCard}
         size="sm"
-        styleMode={state.config.cardStyle}
         isTrump={isForesightTrump}
         onMouseEnter={onHoverPlaySound}
         className="hover:scale-110 transition-transform duration-150 z-20"
@@ -334,7 +333,6 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
                 <PlayingCard
                   card={foresightCard}
                   size="xs"
-                  styleMode={state.config.cardStyle}
                   isTrump={isForesightTrump}
                 />
               </div>

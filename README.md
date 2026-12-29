@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>完整复刻 BoardGameArena &amp; AMIGO 官方规则与 25 周年纪念扩展的桌面单机 &amp; 好友联机巫师牌</strong></p>
   <p>原版 60 张实绘卡面、25 周年 7 张特殊牌、六大策略 AI（ISMCTS）、GitHub Pages 网页直玩 &amp; Supabase 零后端好友联机、浅蓝极简 / 翡翠典藏双主题瞬切、全 68 张卡牌图鉴、单文件 .exe 开箱即玩</p>
-  <p>v1.3.0 | <a href="LICENSE">MIT License</a> | Windows 桌面版 · Android APK · PWA 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
+  <p>v1.3.1 | <a href="LICENSE">MIT License</a> | Windows 桌面版 · Android APK · PWA 网页版 | <a href="https://lyx0902.github.io/WizardCard/">在线直玩</a></p>
   <p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
@@ -51,7 +51,7 @@
     </td>
     <td>
       <img src="docs/images/card-gallery-all.png" alt="AMIGO 原版全 68 张卡牌典藏图鉴网格浏览" width="100%" />
-      <p>大厅与牌桌顶部「规则图鉴」左侧均设有<strong>「卡牌图鉴」</strong>入口，完整收录 Franz Vohwinkel 绘制的 60 张 AMIGO 原版卡面（4 巫师、4 小丑、52 张四族插画）、经典裂纹熔岩卡背与 7 张 25 周年纪念牌，支持按种族分类筛选与三风格对比。</p>
+      <p>大厅与牌桌顶部「规则图鉴」左侧均设有<strong>「卡牌图鉴」</strong>入口，完整收录 Franz Vohwinkel 绘制的 60 张 AMIGO 原版卡面（4 巫师、4 小丑、52 张四族插画）、经典裂纹熔岩卡背与 7 张 25 周年纪念牌，支持按种族分类筛选与 1:1 高清赏析。</p>
     </td>
   </tr>
   <tr>
@@ -70,7 +70,7 @@
   </tr>
   <tr>
     <th>25 周年纪念扩展 7 张特殊牌与全彩规则图鉴</th>
-    <th>BGA 极清竞技牌面 + 右侧 AI 思路透视面板</th>
+    <th>右侧实时 AI 思路透视面板与候选出牌评分</th>
   </tr>
   <tr>
     <td>
@@ -78,8 +78,8 @@
       <p>内置四页签中文规则书（核心规则 / BGA 变体 / 25 周年特殊牌图鉴 / 边界裁定与高阶策略），详尽图解巨龙、仙女、炸弹、狼人、杂耍者、云朵与变形怪的精确点数与组合裁定。</p>
     </td>
     <td>
-      <img src="docs/images/card-bga-classic-ai.png" alt="BGA 高对比极清牌面与右侧 AI 思考透视决策条" width="100%" />
-      <p>对局顶部随时一键循环切换<strong>「原版 AMIGO / 典藏重绘 / BGA 极清」</strong>三种牌面风格；开启<strong>「AI 透视」</strong>后，可在右侧实况面板实时查看每位 AI 的期望赢墩估算、局势推演理由与候选出牌打分条。</p>
+      <img src="docs/images/card-ai-thoughts.png" alt="AMIGO 原版牌面与右侧 AI 思考透视决策条" width="100%" />
+      <p>全对局统一采用原汁原味的 <strong>AMIGO 1996 原版卡面</strong>；开启<strong>「AI 透视」</strong>后，可在右侧实况面板实时查看每位 AI 的期望赢墩估算、局势推演理由与候选出牌打分条。</p>
     </td>
   </tr>
   <tr>
@@ -107,9 +107,9 @@
   - **局数模式**：标准完整局（3–6 人对应 20 / 15 / 12 / 10 轮，启用纪念牌库自动适配 `floor(牌数/人数)`）、**AMIGO 官方锦标赛 10 轮**、**BGA 精选 6 轮**、前 5 轮快速局、前 7 轮进阶局与完全自定义轮次。
   - **叫分变体**：标准公开顺时针叫分、**BGA 隐藏叫分**（全员暗叫，第一墩前同时亮牌）、**BGA 绝密叫分**（整轮隐藏，轮末揭晓）、**BGA ±1 不可相等**、**官方加拿大规则**（仅独自领跑庄家受限且 `0` 永不禁止）及 **BGA 首轮预见盲牌变体（Foresight）**。
 - **25 周年纪念扩展（7 张特殊牌可整体或单张开关）**：完整实装 **巨龙、仙女（同墩逆转斩巨龙）、炸弹（作废本墩并保留原胜者领出）、狼人（开局换王并重选王牌）、杂耍者（`7.5` 点 + 轮后全员向左暗传）、云朵（`9.75` 点 + 赢墩者立即 `±1` 改叫）、变形怪（化作巫师或小丑）**，连同炸弹+云朵+杂耍者等复杂连锁交互全部经过单元测试验证。
-- **双页面主题 × 三风格牌面 × 全套原版图鉴**：
+- **双页面主题 × 原版实绘全套图鉴**：
   - 顶部一键无闪烁切换 **「浅蓝极简」** 与 **「翡翠典藏」** 两大页面视觉底座。
-  - 内置经过 `218×360` 高清插值与锐化优化的 **61 张 AMIGO 1996 原版实绘卡面与裂纹石卡背**，并可随时切换 **「典藏重绘版」** 与 **「BGA 极清竞技版」**。
+  - 统一采用经过 `218×360` 高清插值与锐化优化的 **61 张 AMIGO 1996 原版实绘卡面与裂纹石卡背**，搭配 **25 周年 7 张特殊牌绘本原画**。
   - 独立 **卡牌图鉴** 窗口展示全部 68 张卡面，支持分类筛选与 1:1 高清放大翻页。
 - **零后端好友共享联机（Windows `.exe` × Android `.apk` × 网页端全端互通）**：基于 **Supabase Realtime（Broadcast + Presence）** 实现无需自建云主机与公网 IP 的 3–6 人实时约局（空位自动由 AI 补齐）；房主生成 6 位房间码与 GitHub Pages 邀请链接，好友浏览器或手机 App 点开即入座；内置 **WebCrypto ECDH + AES-GCM 端到端手牌加密**（防抓包偷牌）、断线令牌无缝重连与切屏回前台自动同步、离线 **AI 临时托管**、多端轮末就绪倒计时与快捷互动气泡，并附带免配置的「本机多标签回路」用于本地体验。
 - **移动端横屏适配 × 离线 PWA × Android 原生 `.apk`**：针对手机横屏专门优化紧凑牌桌、安全区适配与**触屏两段防误触 / 上滑快出**交互；内置 PWA 离线缓存，安卓、iOS、鸿蒙手机浏览器均可「添加到主屏幕」离线全屏游玩；同步基于 **Capacitor** 提供横屏沉浸式 Android `.apk` 安装包（含物理返回键适配）。
@@ -161,8 +161,8 @@
 ### 方式二：Windows 桌面版 & Android 原生安装包
 
 前往 [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) 直接下载对应平台产物（均已自动接入在线联机通道，且支持纯离线单机）：
-- **Windows x64**：单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.3.0-win-x64-unpacked.zip`**。
-- **Android（及鸿蒙 4 及以下）**：原生横屏沉浸式安装包 **`WizardCard-v1.3.0-android.apk`**（约 8–10 MB），下载安装即玩。
+- **Windows x64**：单文件便携版 **`WizardCard.exe`**（约 78 MB）或免解压压缩包 **`WizardCard-v1.3.1-win-x64-unpacked.zip`**。
+- **Android（及鸿蒙 4 及以下）**：原生横屏沉浸式安装包 **`WizardCard-v1.3.1-android.apk`**（约 8–10 MB），下载安装即玩。
 
 ### 方式三：开发者从源码运行、测试与重新打包
 
@@ -205,7 +205,7 @@ npm run package:win
 | `src/storage/persistence.ts` | 生涯统计、12 项成就判定、对局历史与断点自动存档持久化（Electron IPC / Web localStorage 双适配） |
 | `electron/` | Electron 主进程（`main.ts`：单实例锁、原子 `.tmp` 落盘、安全导航白名单）与受限预加载桥（`preload.ts`） |
 | `android/` & `capacitor.config.ts` | Capacitor Android 原生横屏壳工程（`sensorLandscape`、沉浸式系统栏、物理返回键适配、自适应桌面图标与 CI 自动签名发版） |
-| `public/` | 61 张高清优化 AMIGO 1996 原版卡面与卡背（`assets/original/*.webp`）、典藏/25 周年原画、AI 肖像、PWA 清单（`manifest.webmanifest`）与离线 Service Worker（`sw.js`） |
+| `public/` | 61 张高清优化 AMIGO 1996 原版卡面与卡背（`assets/original/*.webp`）、25 周年 7 张特殊牌原画、AI 肖像、PWA 清单（`manifest.webmanifest`）与离线 Service Worker（`sw.js`） |
 
 ### 2. 25 周年纪念扩展 7 张特殊牌精确裁定表
 

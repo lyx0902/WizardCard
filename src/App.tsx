@@ -60,7 +60,6 @@ export const App: React.FC = () => {
     handleResumeGame,
     handleDiscardSavedGame,
     handleBackToLobby,
-    handleToggleCardStyle,
     handleCycleAiSpeed,
     handleToggleAiThoughts,
     handleChooseTrump,
@@ -309,7 +308,6 @@ export const App: React.FC = () => {
           }}
           onToggleUiTheme={handleToggleUiTheme}
           onToggleLanguage={handleToggleLanguage}
-          onToggleCardStyle={handleToggleCardStyle}
           onCycleAiSpeed={handleCycleAiSpeed}
           onToggleAiThoughts={handleToggleAiThoughts}
           onToggleSound={handleToggleSound}
@@ -327,7 +325,6 @@ export const App: React.FC = () => {
               card={pendingSpecialCard}
               trumpSuit={gameState.trumpSuit}
               ledSuit={gameState.ledSuit}
-              cardStyle={gameState.config.cardStyle}
               onConfirm={handleConfirmSpecialPlay}
               onCancel={handleCancelSpecialPlay}
             />

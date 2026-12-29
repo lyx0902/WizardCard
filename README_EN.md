@@ -3,7 +3,7 @@
   <h1>WizardCard · 巫师牌</h1>
   <p><strong>Complete Desktop &amp; Online Multiplayer Edition of the Wizard Trick-Taking Card Game (BGA + AMIGO + 25th Anniversary)</strong></p>
   <p>60 Authentic Original AMIGO Cards, 7 Anniversary Special Cards, 6 Strategic AI Personas (ISMCTS), GitHub Pages Web Play &amp; Zero-Server Supabase Realtime Multiplayer, Dual UI Themes, 68-Card Collector Gallery &amp; Portable .exe</p>
-  <p>v1.3.0 | <a href="LICENSE">MIT License</a> | Windows Desktop · Android APK · Offline PWA | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
+  <p>v1.3.1 | <a href="LICENSE">MIT License</a> | Windows Desktop · Android APK · Offline PWA | <a href="https://lyx0902.github.io/WizardCard/">Play Online</a></p>
   <p><a href="README.md">简体中文</a> | <strong>English</strong></p>
   <p>
     <a href="#interface-preview">Interface Preview</a> |
@@ -51,7 +51,7 @@
     </td>
     <td>
       <img src="docs/images/card-gallery-all.png" alt="Full 68-card Collector Gallery featuring all 60 original AMIGO Franz Vohwinkel cards" width="100%" />
-      <p>Accessible directly to the left of Rules Codex in both Lobby and GameTable. Browse all 60 Franz Vohwinkel original AMIGO cards (4 distinct Wizards, 4 Jesters, 52 race cards), the classic cracked-stone card back, and all 7 Anniversary Special cards with faction filters and 3-style preview.</p>
+      <p>Accessible directly to the left of Rules Codex in both Lobby and GameTable. Browse all 60 Franz Vohwinkel original AMIGO cards (4 distinct Wizards, 4 Jesters, 52 race cards), the classic cracked-stone card back, and all 7 Anniversary Special cards with faction filters and 1:1 zoom inspection.</p>
     </td>
   </tr>
   <tr>
@@ -70,7 +70,7 @@
   </tr>
   <tr>
     <th>25th Anniversary Special Cards &amp; Illustrated Rules Codex</th>
-    <th>BGA Classic High-Contrast Deck + Live AI Thought Inspector</th>
+    <th>Original AMIGO Deck + Live AI Thought Inspector</th>
   </tr>
   <tr>
     <td>
@@ -78,8 +78,8 @@
       <p>Built-in 4-tab illustrated reference covering Core Rules, BGA Variants, all 7 Anniversary Special Cards (Dragon, Fairy, Bomb, Werewolf, Juggler, Cloud, Shapeshifter), and official edge-case rulings.</p>
     </td>
     <td>
-      <img src="docs/images/card-bga-classic-ai.png" alt="BGA Classic high-contrast card face mode with real-time AI ISMCTS reasoning panel" width="100%" />
-      <p>Cycle live between <strong>Original AMIGO</strong>, <strong>Illustrated</strong>, and <strong>BGA Classic</strong> card faces from the top toolbar. Toggle <strong>AI Thoughts</strong> to inspect each opponent's expected trick estimates, reasoning summary, and candidate move score bars in real time.</p>
+      <img src="docs/images/card-ai-thoughts.png" alt="AMIGO original card deck paired with real-time AI ISMCTS reasoning panel" width="100%" />
+      <p>Every match uses the unified <strong>1996 AMIGO Original</strong> deck alongside the 7 painted 25th Anniversary specials. Toggle <strong>AI Thoughts</strong> to inspect each opponent's expected trick estimates, reasoning summary, and candidate move score bars in real time.</p>
     </td>
   </tr>
   <tr>
@@ -107,9 +107,9 @@
   - **Lengths**: Standard Full (20 / 15 / 12 / 10 rounds, auto-scaled for 67-card expansion decks), **AMIGO Official Tournament (10 rounds)**, **BGA Special 6**, First 5, First 7, and Custom schedules.
   - **Bidding Modes**: Open Sequential, **BGA Hidden Prediction** (simultaneous reveal before Trick 1), **BGA Secret Prediction** (hidden until round end), **BGA ±1 (Not Equal)**, **Official Canadian Rule** (sole 1st-place dealer restricted; `0` always legal), and **BGA Foresight Round 1** (blind self-card, opponents' cards face-up).
 - **25th Anniversary Special Cards Expansion (7 Cards, Individually Toggleable)**: Full support for **Dragon**, **Fairy** (Dragon-slaying inversion), **Bomb** (cancels trick while preserving next leader), **Werewolf** (mandatory pre-bid trump swap + suit/no-trump choice), **Juggler** (`7.5` of declared suit + simultaneous clockwise card pass even when bombed), **Cloud** (`9.75` of declared suit + winner's `±1` bid adjustment, suppressed if bombed), and **Shapeshifter** (played as Wizard or Jester).
-- **Dual Visual Themes × Three Card Styles × 68-Card Collector Gallery**:
+- **Dual Visual Themes × Original AMIGO Deck × 68-Card Collector Gallery**:
   - Zero-flicker top-bar toggle between **Azure Minimalist** (light blue &amp; white) and **Emerald Classic** (dark emerald baize, walnut &amp; antique brass).
-  - Ships with all **61 enhanced `218×360` original 1996 AMIGO cards &amp; card back**, plus **Illustrated** and **BGA Classic** high-contrast card styles.
+  - Unified **61 enhanced `218×360` original 1996 AMIGO cards &amp; card back**, paired with **7 painted 25th Anniversary Special cards**.
   - Dedicated **Card Gallery** modal showcasing all 68 cards with category filtering and a 1:1 high-res zoom lightbox.
 - **Zero-Server Online Multiplayer (Windows `.exe` × Android `.apk` × Web Cross-Play)**: Built on **Supabase Realtime (Broadcast + Presence)** with zero backend server or cloud IP required. Create 3–6 player friend rooms with instant AI backfill, share a 6-character code or GitHub Pages invite link, protect every player's hand with **WebCrypto ECDH P-256 + AES-GCM end-to-end encryption**, and rely on reconnect tokens, mobile foreground auto-resync, host-toggled **temporary AI takeover**, round-ready sync, quick chat bubbles, plus a zero-config local multi-tab loopback mode.
 - **Mobile Landscape Ergonomics × Offline PWA × Native Android `.apk`**: Compact landscape tabletop & safe-area layout tailored for phones, two-tap anti-misclick & swipe-up card play on touch screens, installable offline-first **PWA** across Android/iOS/HarmonyOS browsers, and a native landscape **Capacitor Android `.apk`** with immersive fullscreen bars and hardware back-button support.
@@ -161,8 +161,8 @@ Open the static web build at **https://lyx0902.github.io/WizardCard/**—zero do
 ### Option 2: Windows Desktop & Native Android Packages
 
 Download pre-built binaries directly from [GitHub Releases](https://github.com/lyx0902/WizardCard/releases/latest) (all support both offline solo and online cross-play):
-- **Windows x64**: **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.3.0-win-x64-unpacked.zip`** (instant-launch).
-- **Android**: **`WizardCard-v1.3.0-android.apk`** (~8–10 MB landscape immersive native APK).
+- **Windows x64**: **`WizardCard.exe`** (~78 MB portable) or **`WizardCard-v1.3.1-win-x64-unpacked.zip`** (instant-launch).
+- **Android**: **`WizardCard-v1.3.1-android.apk`** (~8–10 MB landscape immersive native APK).
 
 ### Option 3: Build, Test &amp; Package from Source
 
